@@ -1,0 +1,52 @@
+# DESIGN.md
+
+## Audience and job
+
+Older Indonesian adults (and family carers) checking whether memory changes warrant a
+doctor's visit. The interface must be calm, legible and impossible to mistake for a diagnosis.
+
+## Identity
+
+- **Motif:** the forget-me-not flower, a widely used symbol of memory and dementia awareness.
+  Blue petals = primary colour; yellow centre = focus ring only. Favicon is the flower.
+- **Typeface:** Atkinson Hyperlegible (Braille Institute), chosen for low-vision legibility.
+  One family, weights 400/700, self-hosted in `public/fonts` (OFL).
+
+## Tokens (`public/css/style.css`)
+
+| Token | Value | Use |
+|---|---|---|
+| `--mist` | #e9eef2 | page background |
+| `--surface` | #ffffff | controls, tables, cards |
+| `--ink` / `--ink-muted` | #16242f / #4a5a66 | text |
+| `--forget` / `--forget-deep` | #2f5fa8 / #224a86 | actions, links, selection / hover |
+| `--forget-wash` | #dde7f4 | notices, selected option |
+| `--pollen` | #f2c230 | focus ring (with ink outline) |
+| `--l0`…`--l3` | green → red | result scale only |
+
+Type scale 1.25 on an 18px base: 18 / 22.5 / 28 / ~40px. Line length ≤ 38rem. Radii: 8px controls, 12px blocks.
+
+## Components and patterns
+
+- One question or task per screen; progress label states position ("Bagian 2: tugas 3 dari 5").
+- Choices are large radio "cards" (≥52px tall). Buttons ≥48px. Primary action right, Back left.
+- Result: 4-step scale (0–3) with current level filled; then advice, score breakdown, answer key.
+- No eyebrow labels, no all-caps, no decorative motion, no stripe-bordered cards.
+
+## States
+
+- Validation errors: inline `role="alert"` text naming what to do ("Pilih salah satu jawaban.").
+- Blank task answers are allowed and scored as wrong (users are told "kosongkan saja").
+- No loading/empty states (static, instant). `<noscript>` message when JS is off.
+- Destructive: restarting from the result asks for confirmation (results are not stored).
+- Leaving mid-quiz triggers the browser's unsaved-changes prompt.
+
+## Accessibility
+
+Labels on every control, focus moved to each screen's heading, visible two-tone focus ring,
+skip link, `prefers-reduced-motion` respected, print stylesheet for results, WCAG AA contrast.
+
+## Copy
+
+Plain Indonesian, sentence case, second person ("Anda"); carer mode switches questionnaire
+wording to third person ("Ia …"). Always state that the result is not a diagnosis.

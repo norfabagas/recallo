@@ -1,0 +1,13 @@
+{
+  "name": "cek-daya-ingat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kuis skrining kognitif mandiri berbasis literatur (bukan alat diagnosis).",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "test:e2e": "node tests/e2e/smoke.mjs",
+    "serve": "python3 -m http.server 8080 --directory public"
+  }
+}
