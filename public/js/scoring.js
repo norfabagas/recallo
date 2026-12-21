@@ -149,18 +149,28 @@ export function backwardErrors(start, cycle, answers) {
   return expected.reduce((acc, v, i) => acc + (toIndex(answers[i]) === v ? 0 : 1), 0) * WEIGHTS.perStep;
 }
 
-/** Parse a rupiah amount typed in any common format ("15.500", "Rp15,500", "15500"). */
-export function parseRupiah(value) {
-  const digits = String(value ?? '').replace(/[^0-9]/g, '');
-  return digits ? Number(digits) : null;
+/**
+ * Parse a typed money amount into minor units, or null.
+ * fractionDigits 0 (rupiah): every separator is a thousands separator ("25.500", "Rp25,500").
+ * fractionDigits 2 (dollars): a final "." or "," followed by 1–2 digits is the decimal mark
+ * ("6.5", "$6.50", "6,50", "1,250.75"); otherwise separators are thousands separators.
+ */
+export function parseMoney(value, fractionDigits = 0) {
+  const raw = String(value ?? '').replace(/[^0-9.,]/g, '');
+  if (!/\d/.test(raw)) return null;
+  if (fractionDigits === 0) return Number(raw.replace(/[.,]/g, ''));
+  const m = /^(.*?)[.,](\d{1,2})$/.exec(raw);
+  const whole = (m ? m[1] : raw).replace(/[.,]/g, '') || '0';
+  const frac = m ? m[2].padEnd(fractionDigits, '0') : '0';
+  return Number(whole) * 10 ** fractionDigits + Number(frac);
 }
 
 export function clockErrors(items) {
   return items.reduce((acc, it) => acc + (it.chosenId === it.correctId ? 0 : WEIGHTS.clockItem), 0);
 }
 
-export function shopErrors(items) {
-  return items.reduce((acc, it) => acc + (parseRupiah(it.answer) === it.expected ? 0 : WEIGHTS.shopItem), 0);
+export function shopErrors(items, fractionDigits = 0) {
+  return items.reduce((acc, it) => acc + (parseMoney(it.answer, fractionDigits) === it.expected ? 0 : WEIGHTS.shopItem), 0);
 }
 
 export function recallErrors(targets, answers) {
@@ -205,7 +215,7 @@ export function scoreSession(state, now) {
     else if (task === 'months') domains.months = backwardErrors(state.backward.start, 12, state.backward.answers);
     else if (task === 'days') domains.days = backwardErrors(state.backward.start, 7, state.backward.answers);
     else if (task === 'clock') domains.clock = clockErrors(state.clock.items);
-    else if (task === 'shop') domains.shop = shopErrors(state.shop.items);
+    else if (task === 'shop') domains.shop = shopErrors(state.shop.items, state.shop.fractionDigits ?? 0);
     else throw new Error(`Unknown task: ${task}`);
   }
   const cognitiveErrors = Object.values(domains).reduce((a, b) => a + b, 0);

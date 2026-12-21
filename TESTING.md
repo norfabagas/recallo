@@ -15,16 +15,22 @@ If Playwright is installed globally, run E2E with `NODE_PATH=$(npm root -g)`.
 **Unit (`tests/unit/`)**
 - Scoring: orientation (blank ≠ index 0, time wrap at midnight, partial year), serial 7s (slip counted once,
   garbage input), backward sequences for months and weekdays, recall typo tolerance and duplicates,
-  rupiah parsing, clock/shop per-item scoring, band boundaries, questionnaire cap, perfect and empty
+  clock/shop per-item scoring, band boundaries, questionnaire cap, perfect and empty
   sessions for several task pairs, unknown task rejection.
-- Generation (seeded PRNG): bank shape and uniqueness, token personalisation (carer wording has no "saya"),
-  one item per domain, two tasks from different groups, every bank item and task reachable, word pool
-  uniqueness, valid ranges for shop and clock tasks, unique clock options with exactly one correct.
+- Generation (seeded PRNG): one item per domain, two tasks from different groups, every bank item and
+  task reachable, valid shop tasks for both currencies, unique clock options with exactly one correct.
+- i18n and pages: both locales have identical structure; per locale 6×5 unique bank items, no unfilled
+  tokens, word pool unique and free of month/day names, valid money settings; carer wording third person
+  and self wording first person; `<html lang>`, language switch and anchors on all four pages; identical
+  15-item reference lists; every citation number exists. Money parsing for rupiah and dollars.
 
-**E2E (`tests/e2e/smoke.mjs`)** — served with the production CSP:
-- Intro validation (mode + consent required), Back keeps answers, both self and carer modes,
+**E2E (`tests/e2e/smoke.mjs`)** — served with the production CSP, run for **both** `id` and `en`
+(labels come from the locale files):
+- Language chooser and switch, intro validation (mode + consent required), Back keeps answers, both self and carer modes,
   N random sessions answered correctly must reach level 0 and 0/24, result table lists exactly the
-  asked domains, restart produces a new session, About page shows 15 references, no console/CSP errors.
+  asked domains, recall words come from the page's language, restart produces a new session,
+  About page shows 15 references and the method anchor, no console/CSP errors.
+- Not covered locally: Netlify language redirects (check on the deployed site).
 
 ## Not covered / limitations
 

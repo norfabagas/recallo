@@ -39,126 +39,145 @@ const server = createServer(async (req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
-const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-const WEEKDAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const { LOCALES } = await import('../../public/js/i18n/index.js');
+const { parseMoney } = await import('../../public/js/scoring.js');
 
 const browser = await chromium.launch();
 const errors = [];
-const seenScreens = new Set();
-const seenQuestions = new Set();
-let clockShot = false;
+const summary = [];
 try {
-  const page = await browser.newPage({ viewport: { width: 420, height: 900 } });
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('dialog', (d) => d.accept());
-  const snap = async (name) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true }); };
-  const h2 = async () => (await page.locator('h2').textContent()).trim();
-  const lanjut = () => page.getByRole('button', { name: 'Lanjut' }).click();
+  for (const lang of ['id', 'en']) {
+    const L = LOCALES[lang];
+    const T = L.ui;
+    const seenScreens = new Set();
+    const seenQuestions = new Set();
+    let clockShot = false;
+    const page = await browser.newPage({ viewport: { width: 420, height: 900 } });
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(`${lang}: ${m.text()}`); });
+    page.on('pageerror', (e) => errors.push(`${lang}: ${e.message}`));
+    page.on('dialog', (d) => d.accept());
+    const snap = async (name) => { if (shots) await page.screenshot({ path: `${shots}/${lang}-${name}.png`, fullPage: true }); };
+    const h2 = async () => (await page.locator('h2').textContent()).trim();
+    const next = () => page.getByRole('button', { name: T.next, exact: true }).click();
+    const serialStartOf = (title) => Array.from({ length: 21 }, (_, i) => 80 + i).find((n) => title === T.serialTitle(n));
 
-  await page.goto(base);
-  await snap('01-intro');
+    // Language chooser and switcher.
+    await page.goto(base);
+    await page.getByRole('link', { name: lang === 'id' ? 'Bahasa Indonesia' : 'English' }).click();
+    await page.waitForURL(`**/${lang}/`);
+    assert.equal(await page.getAttribute('html', 'lang'), lang);
+    await page.locator('.lang-switch').click();
+    await page.waitForURL(`**/${lang === 'id' ? 'en' : 'id'}/`);
+    await page.goto(`${base}${lang}/`);
+    await snap('01-intro');
 
-  // Validation: cannot start without choosing a mode and consenting.
-  await page.getByRole('button', { name: 'Mulai kuis' }).click();
-  await page.getByRole('alert').waitFor();
+    // Validation: cannot start without choosing a mode and consenting.
+    await page.getByRole('button', { name: T.start }).click();
+    await page.getByRole('alert').waitFor();
+    assert.equal((await page.getByRole('alert').textContent()).trim(), T.errMode);
 
-  for (let run = 0; run < RUNS; run++) {
-    const mode = run % 2 === 0 ? 'self' : 'other';
-    await page.getByLabel(mode === 'self' ? 'Untuk diri saya sendiri' : /anggota keluarga/).check();
-    await page.getByLabel(/bukan diagnosis/).check();
-    await page.getByRole('button', { name: 'Mulai kuis' }).click();
+    for (let run = 0; run < RUNS; run++) {
+      const mode = run % 2 === 0 ? 'self' : 'other';
+      await page.getByLabel(mode === 'self' ? T.modeSelf : T.modeOther, { exact: true }).check();
+      await page.getByLabel(T.consent).check();
+      await page.getByRole('button', { name: T.start }).click();
 
-    // Part 1: 6 questions; exercise Back once.
-    for (let i = 0; i < 6; i++) {
-      const q = (await page.locator('legend.question').textContent()).trim();
-      seenQuestions.add(q);
-      if (mode === 'other') assert.doesNotMatch(q, /\bsaya\b/i, `third-person wording expected: ${q}`);
-      if (run === 0 && i === 0) await snap('02-question');
-      await page.getByLabel('Tidak ada perubahan').check();
-      await lanjut();
-      if (run === 0 && i === 1) {
-        await page.getByRole('button', { name: 'Kembali' }).click();
-        assert.ok(await page.getByLabel('Tidak ada perubahan').isChecked(), 'answer kept after going back');
-        await lanjut();
-      }
-    }
-
-    await page.getByRole('button', { name: 'Saya siap' }).click();
-    const words = await page.locator('.words li').allTextContents();
-    assert.equal(words.length, 3);
-    if (run === 0) await snap('03-words');
-    await page.getByRole('button', { name: 'Sudah saya ingat' }).click();
-
-    // Walk the random part until the result appears.
-    for (let guard = 0; guard < 20; guard++) {
-      const title = await h2();
-      if (title === 'Hari ini') {
-        seenScreens.add('orientation');
-        const now = await page.evaluate(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth(), w: d.getDay(), t: d.toTimeString().slice(0, 5) }; });
-        await page.getByLabel('Tahun berapa sekarang?').fill(String(now.y));
-        await page.getByLabel('Bulan apa sekarang?').selectOption(String(now.m));
-        await page.getByLabel('Hari apa sekarang?').selectOption(String(now.w));
-        await page.getByLabel(/pukul berapa/).fill(now.t);
-        await lanjut();
-      } else if (title.startsWith('Kurangi')) {
-        seenScreens.add('serial');
-        const start = Number(/Kurangi (\d+)/.exec(title)[1]);
-        for (let i = 0; i < 4; i++) await page.getByLabel(`Hasil ke-${i + 1}`).fill(String(start - 7 * (i + 1)));
-        await lanjut();
-      } else if (title.startsWith('Sebutkan nama')) {
-        const kind = title.includes('bulan') ? 'months' : 'days';
-        seenScreens.add(kind);
-        const names = kind === 'months' ? MONTHS : WEEKDAYS;
-        const start = names.indexOf(/sebelum (\w+)/.exec(title)[1]);
-        const label = kind === 'months' ? 'Bulan' : 'Hari';
-        for (let i = 0; i < 4; i++) {
-          await page.getByLabel(`${label} ke-${i + 1}`).selectOption(String((start - 1 - i + names.length * 2) % names.length));
+      // Part 1: 6 questions; exercise Back once.
+      for (let i = 0; i < 6; i++) {
+        const q = (await page.locator('legend.question').textContent()).trim();
+        seenQuestions.add(q);
+        assert.doesNotMatch(q, /[{}]/, `unfilled token: ${q}`);
+        if (run === 0 && i === 0) await snap('02-question');
+        await page.getByLabel(T.answerNo, { exact: true }).check();
+        await next();
+        if (run === 0 && i === 1) {
+          await page.getByRole('button', { name: T.back }).click();
+          assert.ok(await page.getByLabel(T.answerNo, { exact: true }).isChecked(), 'answer kept after going back');
+          await next();
         }
-        await lanjut();
-      } else if (title === 'Baca jam berikut') {
-        seenScreens.add('clock');
-        if (!clockShot) { await snap('04-clock'); clockShot = true; }
-        const [hourDeg, minDeg] = await page.evaluate(() =>
-          ['.clock-hour', '.clock-minute'].map((s) => Number(/rotate\(([\d.]+)/.exec(document.querySelector(s).getAttribute('transform'))[1])));
-        const minute = Math.round(minDeg / 6);
-        const hour = Math.floor(hourDeg / 30) || 12;
-        await page.getByLabel(`${hour}:${String(minute).padStart(2, '0')}`, { exact: true }).check();
-        await lanjut();
-      } else if (title === 'Hitung uang kembalian') {
-        seenScreens.add('shop');
-        const lead = (await page.locator('.lead').textContent()).replace(/\u00a0/g, ' ');
-        const [, price, paid] = /seharga Rp\s?([\d.]+).*uang Rp\s?([\d.]+)/.exec(lead).map((x) => Number(String(x).replace(/\./g, '')));
-        await page.getByLabel(/kembalian/).fill(String(paid - price));
-        await lanjut();
-      } else if (title === 'Tiga kata tadi') {
-        for (let i = 0; i < 3; i++) await page.getByLabel(`Kata ke-${i + 1}`).fill(words[i]);
-        await page.getByRole('button', { name: 'Lihat hasil' }).click();
-        break;
-      } else {
-        throw new Error(`Unexpected screen: ${title}`);
       }
+
+      await page.getByRole('button', { name: T.tasksReady }).click();
+      const words = await page.locator('.words li').allTextContents();
+      assert.equal(words.length, 3);
+      words.forEach((w) => assert.ok(L.words.includes(w), `${w} not in ${lang} word pool`));
+      if (run === 0) await snap('03-words');
+      await page.getByRole('button', { name: T.wordsDone }).click();
+
+      // Walk the random part until the result appears.
+      for (let guard = 0; guard < 20; guard++) {
+        const title = await h2();
+        if (title === T.orientTitle) {
+          seenScreens.add('orientation');
+          const now = await page.evaluate(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth(), w: d.getDay(), t: d.toTimeString().slice(0, 5) }; });
+          await page.getByLabel(T.orientYear).fill(String(now.y));
+          await page.getByLabel(T.orientMonth).selectOption(String(now.m));
+          await page.getByLabel(T.orientWeekday).selectOption(String(now.w));
+          await page.getByLabel(T.orientTime).fill(now.t);
+          await next();
+        } else if (serialStartOf(title) !== undefined) {
+          seenScreens.add('serial');
+          const start = serialStartOf(title);
+          for (let i = 0; i < 4; i++) await page.getByLabel(T.serialLabel(i + 1), { exact: true }).fill(String(start - 7 * (i + 1)));
+          await next();
+        } else if ([...L.months, ...L.weekdays].some((n) => title === T.backwardTitle('months', n) || title === T.backwardTitle('days', n))) {
+          const kind = L.months.some((n) => title === T.backwardTitle('months', n)) ? 'months' : 'days';
+          seenScreens.add(kind);
+          const names = kind === 'months' ? L.months : L.weekdays;
+          const start = names.findIndex((n) => title === T.backwardTitle(kind, n));
+          for (let i = 0; i < 4; i++) {
+            await page.getByLabel(T.backwardLabel(kind, i + 1), { exact: true }).selectOption(String((start - 1 - i + names.length * 2) % names.length));
+          }
+          await next();
+        } else if (title === T.clockTitle) {
+          seenScreens.add('clock');
+          if (!clockShot) { await snap('04-clock'); clockShot = true; }
+          const [hourDeg, minDeg] = await page.evaluate(() =>
+            ['.clock-hour', '.clock-minute'].map((sel) => Number(/rotate\(([\d.]+)/.exec(document.querySelector(sel).getAttribute('transform'))[1])));
+          const minute = Math.round(minDeg / 6);
+          const hour = Math.floor(hourDeg / 30) || 12;
+          await page.getByLabel(`${hour}:${String(minute).padStart(2, '0')}`, { exact: true }).check();
+          await next();
+        } else if (title === T.shopTitle) {
+          seenScreens.add('shop');
+          const lead = (await page.locator('.lead').textContent()).replace(/\u00a0/g, ' ');
+          const amounts = [...lead.matchAll(/(?:Rp|\$)\s?([\d.,]+\d)/g)].map((m) => parseMoney(m[1], L.money.fractionDigits));
+          assert.equal(amounts.length, 2, lead);
+          const change = amounts[1] - amounts[0];
+          const typed = L.money.fractionDigits ? (change / 100).toFixed(2) : String(change);
+          await page.getByLabel(T.shopLabel).fill(typed);
+          await next();
+        } else if (title === T.recallTitle) {
+          for (let i = 0; i < 3; i++) await page.getByLabel(T.recallLabel(i + 1), { exact: true }).fill(words[i]);
+          await page.getByRole('button', { name: T.showResult }).click();
+          break;
+        } else {
+          throw new Error(`${lang}: unexpected screen: ${title}`);
+        }
+      }
+
+      await page.locator('.scale').waitFor();
+      if (run === 0) await snap('05-result');
+      assert.equal(await h2(), T.resultTitle(0, L.levels[0].title), `${lang} run ${run}: perfect answers should give level 0`);
+      assert.equal(await page.locator('.scale [aria-current="step"] .scale-num').textContent(), '0');
+      assert.match(await page.locator('.scores').textContent(), new RegExp(T.taskErrorsValue(0, 24).replace(/[()]/g, '\\$&')));
+      assert.equal(await page.locator('tbody tr').count(), 4, 'orientation, memory and two optional tasks');
+
+      await page.getByRole('button', { name: T.restart }).click();
+      await page.getByRole('button', { name: T.start }).waitFor();
     }
 
-    await page.locator('.scale').waitFor();
-    if (run === 0) await snap('05-result');
-    assert.match(await h2(), /^Tingkat 0:/, `run ${run}: perfect answers should give level 0`);
-    assert.equal(await page.locator('.scale [aria-current="step"] .scale-num').textContent(), '0');
-    assert.match(await page.locator('.scores').textContent(), /0 dari 24/);
-    assert.equal(await page.locator('tbody tr').count(), 4, 'orientation, memory and two optional tasks');
-
-    await page.getByRole('button', { name: 'Mulai ulang dengan soal baru' }).click();
-    await page.getByRole('button', { name: 'Mulai kuis' }).waitFor();
+    // About page renders with bibliography and the method anchor.
+    await page.goto(`${base}${lang}/about.html`);
+    assert.equal(await page.locator('.refs li').count(), 15);
+    assert.equal(await page.locator('#method').count(), 1);
+    await snap('06-about');
+    await page.close();
+    summary.push(`${lang}: ${RUNS} sessions, screens [${[...seenScreens].sort()}], ${seenQuestions.size} distinct questions`);
   }
 
-  // About page renders with bibliography.
-  await page.goto(`${base}about.html`);
-  const refs = await page.locator('.refs li').count();
-  assert.equal(refs, 15);
-  await snap('06-about');
-
   assert.deepEqual(errors, [], `console errors: ${errors.join(' | ')}`);
-  console.log(`E2E smoke passed: ${RUNS} sessions, screens seen [${[...seenScreens].sort()}], ${seenQuestions.size} distinct questions, ${refs} references.`);
+  console.log(`E2E smoke passed.\n${summary.join('\n')}`);
 } finally {
   await browser.close();
   server.close();

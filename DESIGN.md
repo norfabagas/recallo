@@ -2,11 +2,12 @@
 
 ## Audience and job
 
-Older Indonesian adults (and family carers) checking whether memory changes warrant a
+Older adults in Indonesia and English-speaking users (and family carers) checking whether memory changes warrant a
 doctor's visit. The interface must be calm, legible and impossible to mistake for a diagnosis.
 
 ## Identity
 
+- **Name:** Recallo ("recall"), the core of the test. Tagline: "A 5-minute memory check" / "Cek daya ingat 5 menit".
 - **Motif:** the forget-me-not flower, a widely used symbol of memory and dementia awareness.
   Blue petals = primary colour; yellow centre = focus ring only. Favicon is the flower.
 - **Typeface:** Atkinson Hyperlegible (Braille Institute), chosen for low-vision legibility.
@@ -28,6 +29,7 @@ Type scale 1.25 on an 18px base: 18 / 22.5 / 28 / ~40px. Line length ≤ 38rem. 
 
 ## Components and patterns
 
+- Header: brand, Quiz, About, and a compact language switch ("ID"/"EN", full name as accessible label) that links to the same page in the other language.
 - One question or task per screen; progress label states position ("Bagian 2: tugas 3 dari 5").
 - Choices are large radio "cards" (≥52px tall). Buttons ≥48px. Primary action right, Back left.
 - Result: 4-step scale (0–3) with current level filled; then advice, score breakdown, answer key.
@@ -48,5 +50,7 @@ skip link, `prefers-reduced-motion` respected, print stylesheet for results, WCA
 
 ## Copy
 
-Plain Indonesian, sentence case, second person ("Anda"); carer mode switches questionnaire
-wording to third person ("Ia …"). Always state that the result is not a diagnosis.
+Plain language, sentence case, second person ("Anda" / "you"); carer mode switches questionnaire
+wording to third person ("Ia …" / singular "they"). English items avoid verb forms that differ
+between "I" and "they". Always state that the result is not a diagnosis. Both languages carry the
+same meaning; local details may differ (rupiah vs dollars, "pengajian, arisan" vs "community groups").

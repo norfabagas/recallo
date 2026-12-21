@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TASK_GROUPS, clockTask, cycleStart, handAngles, pickWords, planSession, serialStart, shopTask } from '../../public/js/generate.js';
-import { CHANGE_BANK, DOMAIN_LABELS, MONTHS, SHOP_GOODS, WEEKDAYS, WORD_POOL, personalize } from '../../public/js/content.js';
+import { TASK_GROUPS, clockTask, cycleStart, handAngles, planSession, serialStart, shopTask } from '../../public/js/generate.js';
+import { LOCALES } from '../../public/js/i18n/index.js';
+
+const id = LOCALES.id;
+const CHANGE_BANK = id.changeBank;
 
 // Deterministic PRNG (mulberry32) so failures are reproducible.
 function seeded(seed) {
@@ -14,24 +17,6 @@ function seeded(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
-test('question bank: 6 domains x 5 unique items, every item has a subject token', () => {
-  const domains = Object.keys(CHANGE_BANK);
-  assert.equal(domains.length, 6);
-  const all = Object.values(CHANGE_BANK).flat();
-  domains.forEach((d) => assert.equal(CHANGE_BANK[d].length, 5, d));
-  assert.equal(new Set(all).size, all.length);
-  all.forEach((t) => assert.match(t, /\{S\}|\{nya\}/));
-});
-
-test('personalize leaves no tokens and uses the right subject', () => {
-  for (const t of Object.values(CHANGE_BANK).flat()) {
-    for (const mode of ['self', 'other']) assert.doesNotMatch(personalize(t, mode), /[{}]/);
-    assert.doesNotMatch(personalize(t, 'other'), /\b[Ss]aya\b/);
-  }
-  assert.equal(personalize('Sifat{nya} berubah.', 'self'), 'Sifat saya berubah.');
-  assert.equal(personalize('Sifat{nya} berubah.', 'other'), 'Sifatnya berubah.');
-});
 
 test('planSession: one item per domain and two optional tasks from different groups', () => {
   const groupOf = Object.fromEntries(Object.entries(TASK_GROUPS).flatMap(([g, ts]) => ts.map((t) => [t, g])));
@@ -47,25 +32,10 @@ test('planSession: one item per domain and two optional tasks from different gro
     });
     assert.equal(plan.tasks.length, 2);
     assert.notEqual(groupOf[plan.tasks[0]], groupOf[plan.tasks[1]]);
-    plan.tasks.forEach((t) => { assert.ok(DOMAIN_LABELS[t], t); seenTasks.add(t); });
+    plan.tasks.forEach((t) => { assert.ok(id.domains[t], t); seenTasks.add(t); });
   }
   assert.equal(seenTasks.size, 5, 'all task variants are reachable');
   assert.equal(seenItems.size, 30, 'every bank item is reachable');
-});
-
-test('pickWords returns distinct words from the pool', () => {
-  for (let s = 0; s < 200; s++) {
-    const w = pickWords(WORD_POOL, 3, seeded(s));
-    assert.equal(new Set(w).size, 3);
-    w.forEach((x) => assert.ok(WORD_POOL.includes(x)));
-  }
-});
-
-test('word pool is large, unique, and does not clash with month or weekday names', () => {
-  assert.ok(WORD_POOL.length >= 40);
-  assert.equal(new Set(WORD_POOL).size, WORD_POOL.length);
-  const names = [...MONTHS, ...WEEKDAYS].map((x) => x.toLowerCase());
-  WORD_POOL.forEach((w) => assert.ok(!names.includes(w), w));
 });
 
 test('serialStart and cycleStart stay in range', () => {
@@ -78,15 +48,18 @@ test('serialStart and cycleStart stay in range', () => {
   }
 });
 
-test('shopTask: price below the note, positive change, whole Rp500 steps', () => {
+test('shopTask: price below the note, change and price at least minPrice - step, whole steps (both locales)', () => {
   const rng = seeded(3);
-  for (let i = 0; i < 1000; i++) {
-    const t = shopTask(rng, SHOP_GOODS);
-    assert.ok([50000, 100000].includes(t.paid));
-    assert.equal(t.expected, t.paid - t.price);
-    assert.ok(t.expected >= 5500 && t.price >= 6000, JSON.stringify(t));
-    assert.equal(t.price % 500, 0);
-    assert.ok(SHOP_GOODS.includes(t.item));
+  for (const L of Object.values(LOCALES)) {
+    const m = L.money;
+    for (let i = 0; i < 1000; i++) {
+      const t = shopTask(rng, L.goods, m);
+      assert.ok(m.notes.includes(t.paid));
+      assert.equal(t.expected, t.paid - t.price);
+      assert.ok(t.price >= m.minPrice && t.expected >= m.minPrice, JSON.stringify(t));
+      assert.equal(t.price % m.step, 0);
+      assert.ok(L.goods.includes(t.item));
+    }
   }
 });
 

@@ -4,7 +4,7 @@ Reusable capabilities for developers and AI agents working on this repo.
 
 | Capability | How | Prerequisites | Output |
 |---|---|---|---|
-| Run locally | `npm run serve` → http://localhost:8080 | Python 3 | static server for `public/` |
+| Run locally | `npm run serve` → http://localhost:8080 (`/id/`, `/en/`) | Python 3 | static server for `public/` |
 | Unit tests | `npm test` | Node ≥ 20 | node:test report |
 | E2E smoke | `npm run test:e2e` (or `node tests/e2e/smoke.mjs --runs 10 --screenshots <dir>`) | Playwright + Chromium resolvable by `require('playwright')` | pass/fail, optional screenshots |
 | Deploy | Netlify (see README "Deploy") | Netlify access, user approval | live site |

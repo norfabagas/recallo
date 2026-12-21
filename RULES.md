@@ -3,11 +3,11 @@
 ## Engineering principles
 
 - KISS/YAGNI: static files, vanilla JS modules, no build, no runtime dependencies.
-- Separation: `content.js` (data/copy) → `generate.js` (randomness) → `scoring.js` (rules) → `app.js` (UI).
+- Separation: `i18n/<lang>.js` (data/copy) → `generate.js` (randomness) → `scoring.js` (rules) → `app.js` (UI).
   Scoring and generation are pure functions; `rng` is injectable for deterministic tests.
-- DRY: one questionnaire bank with `{S}`/`{nya}` tokens instead of duplicated self/carer text.
+- DRY: one questionnaire bank per language with subject tokens instead of duplicated self/carer text; one shared reference list (tested identical) on both About pages.
 - Business rules (weights, bands, task groups) live only in `scoring.js`/`generate.js` and are
-  documented in `ARCHITECTURE.md` and `about.html`. Change all three together.
+  documented in `ARCHITECTURE.md` and both `about.html` pages. Change them together.
 
 ## Code quality
 
@@ -17,7 +17,9 @@
 
 ## Content rules
 
-- Questions are original Indonesian wording based on published symptom domains; do not copy
+- Every locale must have the same structure as the others (tested). Add a language by copying
+  `en.js`, translating it, registering it in `i18n/index.js`, adding `/<lang>/` pages and a redirect.
+- Questions are original wording based on published symptom domains; do not copy
   copyrighted instruments verbatim.
 - Bank invariants (tested): 6 domains × 5 items; 1 item per domain per session; optional tasks
   from 2 different groups; every optional task max = 4.

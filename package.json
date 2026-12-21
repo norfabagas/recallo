@@ -1,10 +1,12 @@
 {
-  "name": "cek-daya-ingat",
+  "name": "recallo",
   "version": "1.0.0",
   "private": true,
-  "description": "Kuis skrining kognitif mandiri berbasis literatur (bukan alat diagnosis).",
+  "description": "Recallo: a 5-minute, research-based memory screening quiz in Indonesian and English (not a diagnostic tool).",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "node --test \"tests/unit/*.test.mjs\"",
     "test:e2e": "node tests/e2e/smoke.mjs",

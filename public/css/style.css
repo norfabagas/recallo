@@ -72,6 +72,9 @@ a:hover { color: var(--forget-deep); text-decoration-thickness: 2px; }
 nav { display: flex; gap: 1.25rem; }
 nav a { color: var(--ink-muted); text-decoration: none; padding: 0.5rem 0; border-bottom: 3px solid transparent; }
 nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--forget); }
+nav .lang-switch { margin-left: 0.5rem; padding: 0.35rem 0.75rem; border: 2px solid var(--line); border-radius: var(--r-control); color: var(--forget); font-weight: 700; font-size: 0.9rem; }
+nav .lang-switch:hover { border-color: var(--forget); }
+a.choice { color: var(--ink); text-decoration: none; font-weight: 700; }
 .site-footer { color: var(--ink-muted); font-size: 0.85rem; padding: 1.25rem 0 1.5rem; }
 .site-footer p { margin: 0; }
 
@@ -184,6 +187,7 @@ summary { cursor: pointer; font-weight: 700; }
 
 @media (max-width: 30rem) {
   html { font-size: 106.25%; }
+  nav { gap: 1rem; }
   .choices.two-col { grid-template-columns: 1fr; }
   .actions .btn { flex: 1; }
   .scale-name { font-size: 0.72rem; }

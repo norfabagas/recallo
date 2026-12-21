@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About — Recallo</title>
+  <meta name="description" content="Scientific basis, scoring method, limitations, and references of the Recallo quiz.">
+  <link rel="alternate" hreflang="id" href="/id/about.html">
+  <link rel="alternate" hreflang="en" href="/en/about.html">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/en/">Recallo</a>
+      <nav aria-label="Main">
+        <a href="/en/">Quiz</a>
+        <a href="/en/about.html" aria-current="page">About</a>
+        <a class="lang-switch" href="/id/about.html" hreflang="id" lang="id" aria-label="Bahasa Indonesia" title="Bahasa Indonesia">ID</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content" class="wrap prose">
+    <h1>The science behind this quiz</h1>
+    <p class="lead">Recallo is a short screening quiz that helps people notice signs of change in memory and thinking linked to Alzheimer’s disease and other dementias, and decide whether to see a doctor.</p>
+
+    <div class="notice">
+      <strong>Not a diagnostic tool.</strong> Diagnosing dementia due to Alzheimer’s disease requires a full clinical evaluation by a doctor [9]. The US Preventive Services Task Force (USPSTF) also concluded that the evidence on routine cognitive screening of older adults without symptoms is insufficient [14]. This quiz is meant as a first step for people who <em>already</em> notice or see changes, not as a replacement for an assessment.
+    </div>
+
+    <h2>How the quiz was built</h2>
+    <p>All references are peer-reviewed journal articles indexed in Scopus. The quiz does <strong>not</strong> copy copyrighted instruments such as the AD8, Mini-Cog, MMSE, or SAGE. Every item was written from scratch, in Indonesian and English, based on the cognitive domains and task types shown to be useful in the research below.</p>
+
+    <div class="table-wrap">
+      <table>
+        <caption>Where each part of the quiz comes from</caption>
+        <thead>
+          <tr><th scope="col">Quiz part</th><th scope="col">What it measures</th><th scope="col">Sources</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Part 1: 6 questions about changes in daily life, from a bank of 30 (answered by the person or a family member)</td><td>Change in everyday function compared with before</td><td>AD8 [5, 6, 7, 15]; symptom domains in the NIA-AA clinical criteria [1, 9]; CDR [10]</td></tr>
+          <tr><td>Always: remember 3 words, then recall them at the end</td><td>Delayed recall</td><td>Mini-Cog [2]; 6CIT [3]; MMSE [4]; SAGE [12]</td></tr>
+          <tr><td>Always: year, month, day of the week, and estimated time</td><td>Orientation to time</td><td>6CIT [3]; MMSE [4]</td></tr>
+          <tr><td>Random option: take away 7 repeatedly from a random number</td><td>Attention and calculation</td><td>MMSE [4]; SAGE [12]</td></tr>
+          <tr><td>Random option: name months or days backwards from a random point</td><td>Working memory and attention</td><td>6CIT [3, 11]</td></tr>
+          <tr><td>Random option: read 2 analogue clocks set to random times</td><td>Visuospatial ability</td><td>Clock test [13]; Mini-Cog [2]; SAGE [12]</td></tr>
+          <tr><td>Random option: work out change twice</td><td>Executive function and practical calculation</td><td>SAGE [12]; impaired reasoning and handling of finances in the NIA-AA criteria [9]</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Question bank and randomisation</h2>
+    <p>To keep the quiz short and not tiring, each session uses only a small part of the question bank:</p>
+    <ul>
+      <li><strong>Part 1:</strong> a bank of 30 questions across 6 symptom domains (memory, orientation, reasoning and judgement, daily activities, language, and interest and behaviour). Each session draws 1 random question per domain, so every domain is always covered with just 6 questions.</li>
+      <li><strong>Part 2:</strong> word recall and orientation to time are always included because they discriminate cognitive impairment most strongly [3, 4]. Two more tasks are drawn at random from 4 different domains: attention, working memory, visuospatial ability, and executive function.</li>
+      <li>The content of each task is also random: 3 words out of 48, the starting number for subtraction, the starting month or day, the time on the clock, and the item and price in the shopping task. Clock answer options are built from common clock-reading errors (hands swapped, one hour off, a quarter of an hour off).</li>
+    </ul>
+    <p>A session has about 12 short screens and takes around 5 minutes. The quiz can be repeated without memorising the answers. The English version uses US dollars in the shopping task; the Indonesian version uses rupiah.</p>
+
+    <h2 id="method">How scoring works</h2>
+    <p>Part 2 produces an <strong>error score</strong> from 0 to 24 (higher means more errors), following the 6CIT approach of weighting orientation and memory errors more heavily [3]:</p>
+    <ul>
+      <li>Orientation (always): wrong year 4, wrong month 3, wrong day 1, time estimate more than 60 minutes off 2 (max. 10).</li>
+      <li>Word recall (always): 2 per word not recalled (max. 6). A one-letter typo in a word of 5 or more letters still counts as correct.</li>
+      <li>Every optional task is worth max. 4, so any pair of tasks gives the same maximum score:
+        serial subtraction (1 per wrong step out of 4, judged against the previous answer as in the MMSE [4]);
+        months or days backwards (1 per wrong answer out of 4);
+        clock reading (2 per wrong clock out of 2);
+        change (2 per wrong answer out of 2).</li>
+    </ul>
+    <p>Part 1 produces the number of "Yes" answers (0–6). "I don’t know" does not count as a change.</p>
+
+    <div class="table-wrap">
+      <table>
+        <caption>How the level is set (the higher of the two parts)</caption>
+        <thead>
+          <tr><th scope="col">Level</th><th scope="col">Part 2 error score</th><th scope="col">"Yes" answers in Part 1</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>0: no signs</td><td>0–4</td><td>0–1</td></tr>
+          <tr><td>1: worth keeping an eye on</td><td>5–8</td><td>2–3</td></tr>
+          <tr><td>2: signs of cognitive impairment</td><td>9–13</td><td>4 or more</td></tr>
+          <tr><td>3: strong signs of cognitive impairment</td><td>14 or more</td><td>(cannot be reached from Part 1 alone)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Basis for the thresholds: the AD8 uses a cut-off of ≥2 for "cognitive impairment likely" [5, 6]. A Cochrane review concluded that the AD8 is not for a final diagnosis but helps decide who needs further assessment [7], and a 2025 re-evaluation found that a cut-off of 2 produced many false positives, while 4 gave a better balance for detecting dementia [15]. The 6CIT uses a 7/8 cut-off out of 28 [3], about 27% of the maximum; this quiz’s level-1 threshold (5 of 24, about 21%) is deliberately a little lower to be more sensitive; an emergency-department study found 8/9 most accurate [11]. Level names follow the idea of graded staging in the Clinical Dementia Rating (0; 0.5; 1; 2; 3) [10] and the concept of mild cognitive impairment [1], but <strong>the levels in this quiz are not equivalent to CDR scores</strong> and have not been clinically validated.</p>
+
+    <h2>Limitations</h2>
+    <ul>
+      <li>The quiz has not been validated against clinical diagnosis. Its sensitivity and specificity are unknown.</li>
+      <li>Education, reading ability, language, eyesight, hearing, tiredness, anxiety, and depression can affect the result.</li>
+      <li>Orientation is scored against the device’s date and time. If the device clock is wrong, the score is wrong too.</li>
+      <li>The quiz does not tell Alzheimer’s disease apart from other causes of cognitive impairment, such as vascular dementia, medicine effects, or thyroid problems.</li>
+      <li>Changes that appear suddenly (over hours or days) need emergency care, not a quiz.</li>
+    </ul>
+
+    <h2>Reducing risk</h2>
+    <p>The 2024 Lancet Commission estimated that nearly half of dementia cases worldwide are linked to 14 modifiable risk factors, including less education, hearing loss, vision loss, high LDL cholesterol, hypertension, diabetes, smoking, obesity, physical inactivity, depression, social isolation, head injury, excessive alcohol use, and air pollution [8].</p>
+
+    <h2>Privacy</h2>
+    <p>All scoring runs in your browser. There are no accounts, cookies, analytics, or data transfers. Answers are gone when you close or reload the page.</p>
+
+    <h2 id="references">References</h2>
+    <ol class="refs">
+      <li>Albert, M. S., DeKosky, S. T., Dickson, D., Dubois, B., Feldman, H. H., Fox, N. C., … Phelps, C. H. (2011). The diagnosis of mild cognitive impairment due to Alzheimer's disease: Recommendations from the National Institute on Aging–Alzheimer's Association workgroups on diagnostic guidelines for Alzheimer's disease. <em>Alzheimer's &amp; Dementia, 7</em>(3), 270–279. <a href="https://doi.org/10.1016/j.jalz.2011.03.008" rel="noopener">https://doi.org/10.1016/j.jalz.2011.03.008</a></li>
+      <li>Borson, S., Scanlan, J., Brush, M., Vitaliano, P., &amp; Dokmak, A. (2000). The Mini-Cog: A cognitive "vital signs" measure for dementia screening in multi-lingual elderly. <em>International Journal of Geriatric Psychiatry, 15</em>(11), 1021–1027.</li>
+      <li>Brooke, P., &amp; Bullock, R. (1999). Validation of a 6 item cognitive impairment test with a view to primary care usage. <em>International Journal of Geriatric Psychiatry, 14</em>(11), 936–940. <a href="https://pubmed.ncbi.nlm.nih.gov/10556864/" rel="noopener">https://pubmed.ncbi.nlm.nih.gov/10556864/</a></li>
+      <li>Folstein, M. F., Folstein, S. E., &amp; McHugh, P. R. (1975). "Mini-mental state": A practical method for grading the cognitive state of patients for the clinician. <em>Journal of Psychiatric Research, 12</em>(3), 189–198. <a href="https://doi.org/10.1016/0022-3956(75)90026-6" rel="noopener">https://doi.org/10.1016/0022-3956(75)90026-6</a></li>
+      <li>Galvin, J. E., Roe, C. M., Powlishta, K. K., Coats, M. A., Muich, S. J., Grant, E., … Morris, J. C. (2005). The AD8: A brief informant interview to detect dementia. <em>Neurology, 65</em>(4), 559–564. <a href="https://profiles.wustl.edu/en/publications/the-ad8-a-brief-informant-interview-to-detect-dementia/" rel="noopener">https://profiles.wustl.edu/en/publications/the-ad8-a-brief-informant-interview-to-detect-dementia/</a></li>
+      <li>Galvin, J. E., Roe, C. M., Xiong, C., &amp; Morris, J. C. (2006). Validity and reliability of the AD8 informant interview in dementia. <em>Neurology, 67</em>(11), 1942–1948. <a href="https://doi.org/10.1212/01.wnl.0000247042.15547.eb" rel="noopener">https://doi.org/10.1212/01.wnl.0000247042.15547.eb</a></li>
+      <li>Hendry, K., Green, C., McShane, R., Noel-Storr, A. H., Stott, D. J., Anwer, S., Sutton, A. J., Burton, J. K., &amp; Quinn, T. J. (2019). AD-8 for detection of dementia across a variety of healthcare settings. <em>Cochrane Database of Systematic Reviews</em>, CD011121. <a href="https://doi.org/10.1002/14651858.CD011121.pub2" rel="noopener">https://doi.org/10.1002/14651858.CD011121.pub2</a></li>
+      <li>Livingston, G., Huntley, J., Liu, K. Y., Costafreda, S. G., Selbæk, G., Alladi, S., … Mukadam, N. (2024). Dementia prevention, intervention, and care: 2024 report of the Lancet standing Commission. <em>The Lancet, 404</em>(10452), 572–628. <a href="https://doi.org/10.1016/S0140-6736(24)01296-0" rel="noopener">https://doi.org/10.1016/S0140-6736(24)01296-0</a></li>
+      <li>McKhann, G. M., Knopman, D. S., Chertkow, H., Hyman, B. T., Jack, C. R., Jr., Kawas, C. H., … Phelps, C. H. (2011). The diagnosis of dementia due to Alzheimer's disease: Recommendations from the National Institute on Aging–Alzheimer's Association workgroups on diagnostic guidelines for Alzheimer's disease. <em>Alzheimer's &amp; Dementia, 7</em>(3), 263–269. <a href="https://doi.org/10.1016/j.jalz.2011.03.005" rel="noopener">https://doi.org/10.1016/j.jalz.2011.03.005</a></li>
+      <li>Morris, J. C. (1993). The Clinical Dementia Rating (CDR): Current version and scoring rules. <em>Neurology, 43</em>(11), 2412–2414. <a href="https://pubmed.ncbi.nlm.nih.gov/8232972/" rel="noopener">https://pubmed.ncbi.nlm.nih.gov/8232972/</a></li>
+      <li>Salis, F., Pili, D., Collu, M., Serchisu, L., Laconi, R., &amp; Mandas, A. (2023). Six-item cognitive impairment test (6-CIT)'s accuracy as a cognitive screening tool: Best cut-off levels in emergency department setting. <em>Frontiers in Medicine, 10</em>, 1186502. <a href="https://doi.org/10.3389/fmed.2023.1186502" rel="noopener">https://doi.org/10.3389/fmed.2023.1186502</a></li>
+      <li>Scharre, D. W., Chang, S. I., Murden, R. A., Lamb, J., Beversdorf, D. Q., Kataki, M., Nagaraja, H. N., &amp; Bornstein, R. A. (2010). Self-administered Gerocognitive Examination (SAGE): A brief cognitive assessment instrument for mild cognitive impairment (MCI) and early dementia. <em>Alzheimer Disease &amp; Associated Disorders, 24</em>(1), 64–71. <a href="https://pubmed.ncbi.nlm.nih.gov/20220323/" rel="noopener">https://pubmed.ncbi.nlm.nih.gov/20220323/</a></li>
+      <li>Shulman, K. I. (2000). Clock-drawing: Is it the ideal cognitive screening test? <em>International Journal of Geriatric Psychiatry, 15</em>(6), 548–561.</li>
+      <li>US Preventive Services Task Force. (2020). Screening for cognitive impairment in older adults: US Preventive Services Task Force recommendation statement. <em>JAMA, 323</em>(8), 757–763. <a href="https://doi.org/10.1001/jama.2020.0435" rel="noopener">https://doi.org/10.1001/jama.2020.0435</a></li>
+      <li>Yang, C.-H., Lin, Y.-T., Hsieh, M.-H., &amp; Hwang, T.-J. (2025). A re-evaluation study and literature review on AD8 as a screening tool for dementia. <em>PLOS ONE, 20</em>(5), e0321570. <a href="https://doi.org/10.1371/journal.pone.0321570" rel="noopener">https://doi.org/10.1371/journal.pone.0321570</a></li>
+    </ol>
+    <p class="hint">APA 7th edition, alphabetical. Numbers in square brackets on this page refer to the list above. All sources are peer-reviewed journal articles.</p>
+
+    <p><a class="btn btn-primary" href="/en/">Start the quiz</a></p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>An educational, first-step screening tool, not a medical diagnosis. Answers are not saved or sent.</p>
+    </div>
+  </footer>
+</body>
+</html>

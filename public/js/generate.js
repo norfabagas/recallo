@@ -50,10 +50,15 @@ export function planSession(bank, rng, optionalCount = 2) {
   return { changeItems: shuffle(changeItems, rng), tasks };
 }
 
-/** Shopping task: a purchase paid with one Rp50.000 or Rp100.000 note. */
-export function shopTask(rng, goods) {
-  const paid = rng() < 0.5 ? 50000 : 100000;
-  const price = randInt(rng, 6, paid / 1000 - 6) * 1000 + (rng() < 0.5 ? 500 : 0);
+/**
+ * Shopping task in the locale's currency. All amounts are in minor units.
+ * money: { notes: [..], step, minPrice } — price and change are both at least minPrice - step.
+ */
+export function shopTask(rng, goods, money) {
+  const paid = money.notes[randInt(rng, 0, money.notes.length - 1)];
+  const lo = money.minPrice / money.step;
+  const hi = (paid - money.minPrice) / money.step;
+  const price = randInt(rng, lo, hi) * money.step;
   return { item: goods[randInt(rng, 0, goods.length - 1)], price, paid, expected: paid - price };
 }
 

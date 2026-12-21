@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   COGNITIVE_MAX, DOMAIN_MAX, OPTIONAL_TASK_MAX, backwardErrors, backwardSequence, changesBand, changesScore,
-  clockErrors, cognitiveBand, minutesApart, orientationErrors, overallLevel, parseRupiah, parseTime,
+  clockErrors, cognitiveBand, minutesApart, orientationErrors, overallLevel, parseMoney, parseTime,
   recallErrors, recalledCount, scoreSession, serialErrors, shopErrors, wordMatches,
 } from '../../public/js/scoring.js';
 
@@ -71,11 +71,24 @@ test('word recall: each answer counts once, order ignored', () => {
   assert.equal(recallErrors(['apel', 'kursi', 'sungai'], ['KURSI', 'sunggai', 'apel']), 0);
 });
 
-test('rupiah parsing and shopping errors', () => {
-  assert.equal(parseRupiah('Rp 25.500'), 25500);
-  assert.equal(parseRupiah(''), null);
-  assert.equal(shopErrors([{ expected: 25500, answer: '25.500' }, { expected: 4000, answer: '4000' }]), 0);
-  assert.equal(shopErrors([{ expected: 25500, answer: '25000' }, { expected: 4000, answer: '' }]), 4);
+test('money parsing: rupiah (no decimals) and dollars (cents)', () => {
+  assert.equal(parseMoney('Rp 25.500', 0), 25500);
+  assert.equal(parseMoney('25,500', 0), 25500);
+  assert.equal(parseMoney('', 0), null);
+  assert.equal(parseMoney('6.5', 2), 650);
+  assert.equal(parseMoney('$6.50', 2), 650);
+  assert.equal(parseMoney('6,50', 2), 650);
+  assert.equal(parseMoney('7', 2), 700);
+  assert.equal(parseMoney('1,250', 2), 125000);
+  assert.equal(parseMoney('1,250.75', 2), 125075);
+  assert.equal(parseMoney('abc', 2), null);
+});
+
+test('shopping errors use the locale currency precision', () => {
+  assert.equal(shopErrors([{ expected: 25500, answer: '25.500' }, { expected: 4000, answer: '4000' }], 0), 0);
+  assert.equal(shopErrors([{ expected: 25500, answer: '25000' }, { expected: 4000, answer: '' }], 0), 4);
+  assert.equal(shopErrors([{ expected: 650, answer: '6.50' }, { expected: 1225, answer: '$12.25' }], 2), 0);
+  assert.equal(shopErrors([{ expected: 650, answer: '650' }, { expected: 1225, answer: '12.52' }], 2), 4);
 });
 
 test('clock errors per item', () => {

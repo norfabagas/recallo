@@ -7,8 +7,20 @@ in the browser; answers live in memory and disappear when the tab closes.
 
 ```
 Browser ── GET static files ──> Netlify CDN (public/, headers from netlify.toml)
-   └─ app.js ─ uses ─> generate.js (plan + random tasks) ─> scoring.js (pure rules) ─> result screen
+   └─ app.js ─ uses ─> i18n/<lang>.js (copy + bank) ─> generate.js (plan + random tasks) ─> scoring.js (pure rules)
 ```
+
+## Languages
+
+- URLs: `/id/` and `/en/` (quiz and `about.html` each). `/` redirects by `Accept-Language`
+  (Indonesian → `/id/`, anything else → `/en/`, Netlify `Language` condition); without Netlify,
+  `/index.html` is a language chooser. Old `/about.html` → 301 to `/id/about.html`.
+- `app.js` reads `<html lang>` and loads the matching locale (`getLocale`, Indonesian fallback).
+- Locales share one shape: calendar names, 48-word pool, 6×5 questionnaire bank with subject tokens
+  (`{S}`, `{nya}` / `{S}`, `{S_lower}`, `{poss}`, `{Poss}`), currency settings, levels, UI strings.
+- Shopping task currency: IDR (no decimals, Rp50.000/Rp100.000 notes) and USD (cents, $20/$50 bills).
+  Amounts are stored in minor units; `parseMoney` handles both formats.
+- Switching language starts a new session (state is per page and not stored).
 
 ## Session flow
 
@@ -27,11 +39,11 @@ Browser ── GET static files ──> Netlify CDN (public/, headers from netli
 | Serial 7s | 1 per wrong step of 4, judged against previous answer | 4 |
 | Months/days backward | 1 per wrong item of 4 | 4 |
 | Clock reading | 2 per wrong clock of 2 | 4 |
-| Change calculation | 2 per wrong answer of 2 | 4 |
+| Change calculation | 2 per wrong answer of 2 (exact amount in the locale's currency) | 4 |
 
 Total max = 10 + 6 + 2 × 4 = 24. Bands: 0–4 → 0, 5–8 → 1, 9–13 → 2, ≥14 → 3.
 Questionnaire "yes" count (0–6): 0–1 → 0, 2–3 → 1, ≥4 → 2. Level = max of both bands.
-Rationale and sources: `public/about.html#metode`.
+Rationale and sources: `public/{id,en}/about.html#method`.
 
 ## Decisions and trade-offs
 

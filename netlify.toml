@@ -17,3 +17,24 @@
   for = "/js/*"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
+
+# Language routing. "/" goes to the visitor's browser language, Indonesian or English
+# (English for any other language). force = true because /index.html (the language chooser) exists.
+[[redirects]]
+  from = "/"
+  to = "/id/"
+  status = 302
+  force = true
+  conditions = { Language = ["id"] }
+
+[[redirects]]
+  from = "/"
+  to = "/en/"
+  status = 302
+  force = true
+
+# Old single-language URL from the first release.
+[[redirects]]
+  from = "/about.html"
+  to = "/id/about.html"
+  status = 301

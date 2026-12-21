@@ -1,13 +1,20 @@
-import { CHANGE_BANK, DOMAIN_LABELS, LEVELS, MONTHS, SHOP_GOODS, WEEKDAYS, WORD_POOL, personalize } from './content.js';
+import { getLocale, personalize } from './i18n/index.js';
 import { clockTask, cycleStart, handAngles, pickWords, planSession, serialStart, shopTask } from './generate.js';
 import {
   BACKWARD_STEPS, CLOCK_ITEMS, COGNITIVE_MAX, DOMAIN_MAX, RECALL_WORDS, SERIAL_STEPS, SHOP_ITEMS,
   backwardSequence, scoreSession,
 } from './scoring.js';
 
+// The page's <html lang> picks the locale; all copy and locale data come from L.
+const L = getLocale(document.documentElement.lang);
+const T = L.ui;
 const root = document.getElementById('app');
 const rng = Math.random;
-const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+const money = new Intl.NumberFormat(L.numberLocale, {
+  style: 'currency', currency: L.money.currency,
+  minimumFractionDigits: L.money.fractionDigits, maximumFractionDigits: L.money.fractionDigits,
+});
+const formatMoney = (minor) => money.format(minor / 10 ** L.money.fractionDigits);
 
 // ---------- tiny DOM helper (no innerHTML, so no injection surface) ----------
 function h(tag, attrs = {}, ...children) {
@@ -33,11 +40,13 @@ function s(tag, attrs = {}, ...children) {
   return el;
 }
 
+/** [before, linkText, after] copy with an inline link. */
+const withLink = ([before, text, after], href) => [before, h('a', { href }, text), after];
+
 // ---------- session ----------
 let state;
 let steps; // [{ id, where }]
 let taskCount;
-let stepIndex;
 
 function distinctClocks(n) {
   const items = [];
@@ -49,13 +58,13 @@ function distinctClocks(n) {
 }
 
 function newSession() {
-  const plan = planSession(CHANGE_BANK, rng);
+  const plan = planSession(L.changeBank, rng);
   const st = {
     mode: state?.mode ?? null,
     plan,
     tasks: plan.tasks,
     changes: Array(plan.changeItems.length).fill(null),
-    recall: { words: pickWords(WORD_POOL, RECALL_WORDS, rng), answers: [] },
+    recall: { words: pickWords(L.words, RECALL_WORDS, rng), answers: [] },
     orientation: { year: '', month: '', weekday: '', time: '' },
     orientationAt: null,
   };
@@ -64,7 +73,12 @@ function newSession() {
     if (t === 'months') st.backward = { kind: 'months', start: cycleStart(rng, 12), answers: [] };
     if (t === 'days') st.backward = { kind: 'days', start: cycleStart(rng, 7), answers: [] };
     if (t === 'clock') st.clock = { items: distinctClocks(CLOCK_ITEMS) };
-    if (t === 'shop') st.shop = { items: Array.from({ length: SHOP_ITEMS }, () => ({ ...shopTask(rng, SHOP_GOODS), answer: '' })) };
+    if (t === 'shop') {
+      st.shop = {
+        fractionDigits: L.money.fractionDigits,
+        items: Array.from({ length: SHOP_ITEMS }, () => ({ ...shopTask(rng, L.goods, L.money), answer: '' })),
+      };
+    }
   }
   return st;
 }
@@ -73,8 +87,8 @@ function newSession() {
 function buildSteps(st) {
   const n = st.plan.changeItems.length;
   const list = [{ id: 'intro' }];
-  st.plan.changeItems.forEach((_, i) => list.push({ id: `change-${i}`, where: `Bagian 1: pertanyaan ${i + 1} dari ${n}` }));
-  list.push({ id: 'tasks-intro', where: 'Bagian 2: petunjuk' });
+  st.plan.changeItems.forEach((_, i) => list.push({ id: `change-${i}`, where: T.part1(i + 1, n) }));
+  list.push({ id: 'tasks-intro', where: T.part2Intro });
 
   const taskScreens = [['words'], ['orientation']];
   for (const t of st.tasks) {
@@ -85,10 +99,7 @@ function buildSteps(st) {
   }
   taskScreens.push(['recall']);
   taskScreens.forEach((screens, ti) => {
-    screens.forEach((id, si) => {
-      const part = screens.length > 1 ? ` (soal ${si + 1} dari ${screens.length})` : '';
-      list.push({ id, where: `Bagian 2: tugas ${ti + 1} dari ${taskScreens.length}${part}` });
-    });
+    screens.forEach((id, si) => list.push({ id, where: T.part2Task(ti + 1, taskScreens.length, si + 1, screens.length) }));
   });
   list.push({ id: 'result' });
   taskCount = taskScreens.length;
@@ -104,6 +115,7 @@ function inProgress() {
   return stepIndex > 0 && steps[stepIndex].id !== 'result';
 }
 
+let stepIndex;
 window.addEventListener('beforeunload', (e) => {
   if (inProgress()) e.preventDefault();
 });
@@ -145,9 +157,9 @@ function field(labelText, control, hint) {
   );
 }
 
-function select(id, options, value, placeholder = 'Pilih…') {
+function select(id, options, value) {
   const el = h('select', { id, name: id },
-    h('option', { value: '' }, placeholder),
+    h('option', { value: '' }, T.selectPlaceholder),
     options.map((label, i) => h('option', { value: String(i) }, label)),
   );
   el.value = value === '' || value == null ? '' : String(value);
@@ -175,38 +187,32 @@ function introScreen() {
   const consent = h('input', { type: 'checkbox', id: 'consent' });
   const err = errorBox();
   const modes = h('fieldset', { class: 'choices' },
-    h('legend', {}, 'Kuis ini dikerjakan'),
-    radios('mode', [['self', 'Untuk diri saya sendiri'], ['other', 'Untuk anggota keluarga yang saya dampingi']], state.mode));
+    h('legend', {}, T.modeLegend),
+    radios('mode', [['self', T.modeSelf], ['other', T.modeOther]], state.mode));
 
   const start = () => {
     const picked = modes.querySelector('input:checked');
-    if (!picked) return showError(err, 'Pilih untuk siapa kuis ini dikerjakan.');
-    if (!consent.checked) return showError(err, 'Centang pernyataan di atas untuk melanjutkan.');
+    if (!picked) return showError(err, T.errMode);
+    if (!consent.checked) return showError(err, T.errConsent);
     state.mode = picked.value;
     next();
   };
 
   return screen({
-    title: 'Cek daya ingat dan fungsi berpikir',
+    title: T.introTitle,
     body: [
-      h('p', { class: 'lead' },
-        'Kuis sekitar 5 menit ini membantu melihat apakah ada tanda perubahan daya ingat dan fungsi berpikir yang perlu diperiksakan ke dokter. Soalnya diambil acak dari bank soal yang disusun berdasarkan penelitian; sumbernya ada di halaman ',
-        h('a', { href: 'about.html' }, 'Tentang'), '.'),
-      h('div', { class: 'notice' },
-        h('strong', {}, 'Ini bukan diagnosis. '),
-        'Alzheimer dan demensia hanya dapat didiagnosis oleh dokter. Hasil kuis dapat dipengaruhi pendidikan, bahasa, penglihatan, kelelahan, atau suasana hati.'),
-      h('h3', {}, 'Isi kuis'),
+      h('p', { class: 'lead' }, withLink(T.introLead, 'about.html')),
+      h('div', { class: 'notice' }, h('strong', {}, T.introNoticeStrong), T.introNotice),
+      h('h3', {}, T.introContents),
       h('ol', { class: 'steps-list' },
-        h('li', {}, `${state.plan.changeItems.length} pertanyaan singkat tentang perubahan dalam keseharian, dijawab oleh orang yang bersangkutan atau keluarganya.`),
-        h('li', {}, `${taskCount} soal ringan seperti mengingat kata dan menyebut tanggal. Bagian ini dikerjakan sendiri oleh orang yang diperiksa, tanpa bantuan.`),
-      ),
-      h('p', {}, 'Jawaban hanya diproses di perangkat ini dan tidak disimpan atau dikirim ke mana pun.'),
+        h('li', {}, T.introPart1(state.plan.changeItems.length)),
+        h('li', {}, T.introPart2(taskCount))),
+      h('p', {}, T.introPrivacy),
       modes,
-      h('label', { class: 'check', for: 'consent' }, consent,
-        h('span', {}, 'Saya memahami bahwa hasil kuis ini bukan diagnosis dan tidak menggantikan pemeriksaan dokter.')),
+      h('label', { class: 'check', for: 'consent' }, consent, h('span', {}, T.consent)),
       err,
     ],
-    actions: [button('Mulai kuis', start)],
+    actions: [button(T.start, start)],
   });
 }
 
@@ -215,63 +221,50 @@ function changeScreen(i) {
   const err = errorBox();
   const name = `change-${i}`;
   const fs = h('fieldset', { class: 'choices' },
-    h('legend', { class: 'question' }, personalize(CHANGE_BANK[domain][index], state.mode)),
-    radios(name, [['yes', 'Ya, ada perubahan'], ['no', 'Tidak ada perubahan'], ['unknown', 'Tidak tahu']], state.changes[i]));
+    h('legend', { class: 'question' }, personalize(L.changeBank[domain][index], L, state.mode)),
+    radios(name, [['yes', T.answerYes], ['no', T.answerNo], ['unknown', T.answerUnknown]], state.changes[i]));
 
   const submit = () => {
     const picked = fs.querySelector('input:checked');
-    if (!picked) return showError(err, 'Pilih salah satu jawaban.');
+    if (!picked) return showError(err, T.errPick);
     state.changes[i] = picked.value;
     next();
   };
 
   return screen({
-    title: state.mode === 'self'
-      ? 'Dibandingkan beberapa tahun lalu, apakah ini terjadi pada Anda?'
-      : 'Dibandingkan beberapa tahun lalu, apakah ini terjadi padanya?',
-    body: [
-      i === 0 ? h('p', { class: 'hint' }, 'Jawab "Ya" hanya bila perubahan itu disebabkan masalah daya ingat atau berpikir, bukan masalah fisik seperti nyeri sendi atau gangguan penglihatan.') : null,
-      fs,
-      err,
-    ],
-    actions: [button('Kembali', () => go(stepIndex - 1), 'secondary'), button('Lanjut', submit)],
+    title: state.mode === 'self' ? T.changeTitleSelf : T.changeTitleOther,
+    body: [i === 0 ? h('p', { class: 'hint' }, T.changeHint) : null, fs, err],
+    actions: [button(T.back, () => go(stepIndex - 1), 'secondary'), button(T.next, submit)],
   });
 }
 
 function tasksIntroScreen() {
   return screen({
-    title: 'Soal ringan',
+    title: T.tasksTitle,
     body: [
-      state.mode === 'other'
-        ? h('div', { class: 'notice' }, h('strong', {}, 'Serahkan perangkat kepada orang yang Anda dampingi. '),
-            'Mulai dari sini, ia yang mengerjakan. Anda boleh membacakan atau mengetikkan jawabannya, tetapi jangan membantu menjawab.')
-        : null,
-      h('ul', { class: 'steps-list' },
-        h('li', {}, 'Jangan melihat jam, kalender, ponsel lain, atau catatan.'),
-        h('li', {}, 'Tidak ada batas waktu. Kerjakan dengan tenang.'),
-        h('li', {}, 'Jika tidak tahu jawabannya, kosongkan saja lalu lanjut.'),
-      ),
+      state.mode === 'other' ? h('div', { class: 'notice' }, h('strong', {}, T.tasksCarerStrong), T.tasksCarer) : null,
+      h('ul', { class: 'steps-list' }, T.tasksRules.map((r) => h('li', {}, r))),
     ],
-    actions: [button('Saya siap', next)],
+    actions: [button(T.tasksReady, next)],
   });
 }
 
 function wordsScreen() {
   return screen({
-    title: 'Ingat tiga kata ini',
+    title: T.wordsTitle,
     body: [
-      h('p', {}, 'Bacalah dengan suara keras dan ingat baik-baik. Anda akan diminta menyebutkannya lagi di akhir kuis.'),
+      h('p', {}, T.wordsText),
       h('ul', { class: 'words' }, state.recall.words.map((w) => h('li', {}, w))),
     ],
-    actions: [button('Sudah saya ingat', next)],
+    actions: [button(T.wordsDone, next)],
   });
 }
 
 function orientationScreen() {
   const o = state.orientation;
   const year = h('input', { id: 'year', type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: '4', value: o.year, 'aria-describedby': 'year-hint' });
-  const month = select('month', MONTHS, o.month);
-  const weekday = select('weekday', WEEKDAYS, o.weekday);
+  const month = select('month', L.months, o.month);
+  const weekday = select('weekday', L.weekdays, o.weekday);
   const time = h('input', { id: 'time', type: 'time', value: o.time, 'aria-describedby': 'time-hint' });
 
   const submit = () => {
@@ -281,15 +274,15 @@ function orientationScreen() {
   };
 
   return screen({
-    title: 'Hari ini',
+    title: T.orientTitle,
     body: [
-      h('p', {}, 'Jawab tanpa melihat jam, kalender, atau ponsel.'),
-      field('Tahun berapa sekarang?', year, 'Tulis 4 angka.'),
-      field('Bulan apa sekarang?', month),
-      field('Hari apa sekarang?', weekday),
-      field('Kira-kira pukul berapa sekarang?', time, 'Tebak saja; selisih sampai satu jam masih dianggap tepat.'),
+      h('p', {}, T.orientText),
+      field(T.orientYear, year, T.orientYearHint),
+      field(T.orientMonth, month),
+      field(T.orientWeekday, weekday),
+      field(T.orientTime, time, T.orientTimeHint),
     ],
-    actions: [button('Lanjut', submit)],
+    actions: [button(T.next, submit)],
   });
 }
 
@@ -300,29 +293,27 @@ function serialScreen() {
       value: state.serial.answers[i] ?? '' }));
 
   return screen({
-    title: `Kurangi ${start} dengan 7, lalu terus kurangi 7`,
+    title: T.serialTitle(start),
     body: [
-      h('p', {}, `Mulai dari ${start}. Kurangi 7 dan tulis hasilnya, lalu kurangi 7 lagi dari hasil itu, sampai ${SERIAL_STEPS} kali. Hitung di kepala, tanpa kalkulator atau kertas.`),
-      h('div', { class: 'grid-inputs' }, inputs.map((el, i) => field(`Hasil ke-${i + 1}`, el))),
+      h('p', {}, T.serialText(start, SERIAL_STEPS)),
+      h('div', { class: 'grid-inputs' }, inputs.map((el, i) => field(T.serialLabel(i + 1), el))),
     ],
-    actions: [button('Lanjut', () => { state.serial.answers = inputs.map((el) => el.value.trim()); next(); })],
+    actions: [button(T.next, () => { state.serial.answers = inputs.map((el) => el.value.trim()); next(); })],
   });
 }
 
 function backwardScreen() {
   const b = state.backward;
-  const names = b.kind === 'months' ? MONTHS : WEEKDAYS;
-  const unit = b.kind === 'months' ? 'bulan' : 'hari';
-  const selects = Array.from({ length: BACKWARD_STEPS }, (_, i) =>
-    select(`back-${i}`, names, b.answers[i] ?? ''));
+  const names = b.kind === 'months' ? L.months : L.weekdays;
+  const selects = Array.from({ length: BACKWARD_STEPS }, (_, i) => select(`back-${i}`, names, b.answers[i] ?? ''));
 
   return screen({
-    title: `Sebutkan nama ${unit} mundur, mulai sebelum ${names[b.start]}`,
+    title: T.backwardTitle(b.kind, names[b.start]),
     body: [
-      h('p', {}, `Mulailah dari ${unit} sebelum ${names[b.start]}, lalu terus mundur. Pilih satu ${unit} di setiap kotak.`),
-      h('div', { class: 'grid-inputs' }, selects.map((el, i) => field(`${unit[0].toUpperCase()}${unit.slice(1)} ke-${i + 1}`, el))),
+      h('p', {}, T.backwardText(b.kind, names[b.start])),
+      h('div', { class: 'grid-inputs' }, selects.map((el, i) => field(T.backwardLabel(b.kind, i + 1), el))),
     ],
-    actions: [button('Lanjut', () => { b.answers = selects.map((el) => el.value); next(); })],
+    actions: [button(T.next, () => { b.answers = selects.map((el) => el.value); next(); })],
   });
 }
 
@@ -341,7 +332,7 @@ function clockFace(hour, minute) {
       x2: (100 + 94 * Math.sin(ang)).toFixed(1), y2: (100 - 94 * Math.cos(ang)).toFixed(1),
       class: i % 5 === 0 ? 'clock-tick major' : 'clock-tick' }));
   }
-  return s('svg', { viewBox: '0 0 200 200', class: 'clock', role: 'img', 'aria-label': 'Gambar jam analog' },
+  return s('svg', { viewBox: '0 0 200 200', class: 'clock', role: 'img', 'aria-label': T.clockAria },
     s('circle', { cx: '100', cy: '100', r: '97', class: 'clock-face' }),
     ...marks,
     s('line', { x1: '100', y1: '100', x2: '100', y2: '52', class: 'clock-hour', transform: `rotate(${a.hour} 100 100)` }),
@@ -354,40 +345,35 @@ function clockScreen(i) {
   const c = state.clock.items[i];
   const err = errorBox();
   const fs = h('fieldset', { class: 'choices two-col' },
-    h('legend', {}, 'Pukul berapa yang ditunjukkan jam ini?'),
+    h('legend', {}, T.clockLegend),
     radios(`clock${i}`, c.options.map((o) => [o.id, o.label]), c.chosenId));
 
   const submit = () => {
     const picked = fs.querySelector('input:checked');
-    if (!picked) return showError(err, 'Pilih salah satu jawaban.');
+    if (!picked) return showError(err, T.errPick);
     c.chosenId = picked.value;
     next();
   };
 
   return screen({
-    title: 'Baca jam berikut',
-    body: [
-      i === 0 ? h('p', {}, 'Jarum pendek menunjukkan jam, jarum panjang menunjukkan menit.') : null,
-      clockFace(c.hour, c.minute),
-      fs,
-      err,
-    ],
-    actions: [button('Lanjut', submit)],
+    title: T.clockTitle,
+    body: [i === 0 ? h('p', {}, T.clockHint) : null, clockFace(c.hour, c.minute), fs, err],
+    actions: [button(T.next, submit)],
   });
 }
 
 function shopScreen(i) {
   const c = state.shop.items[i];
-  const input = h('input', { id: `shop-${i}`, type: 'text', inputmode: 'numeric', autocomplete: 'off', value: c.answer,
+  const input = h('input', { id: `shop-${i}`, type: 'text', inputmode: 'decimal', autocomplete: 'off', value: c.answer,
     'aria-describedby': `shop-${i}-hint` });
 
   return screen({
-    title: 'Hitung uang kembalian',
+    title: T.shopTitle,
     body: [
-      h('p', { class: 'lead' }, `Anda membeli ${c.item} seharga ${rupiah.format(c.price)} dan membayar dengan selembar uang ${rupiah.format(c.paid)}.`),
-      field('Berapa uang kembalian yang seharusnya Anda terima?', input, 'Tulis angkanya saja, misalnya 25500.'),
+      h('p', { class: 'lead' }, T.shopLead(c.item, formatMoney(c.price), formatMoney(c.paid))),
+      field(T.shopLabel, input, T.shopHint),
     ],
-    actions: [button('Lanjut', () => { c.answer = input.value.trim(); next(); })],
+    actions: [button(T.next, () => { c.answer = input.value.trim(); next(); })],
   });
 }
 
@@ -397,86 +383,76 @@ function recallScreen() {
       value: state.recall.answers[i] ?? '' }));
 
   return screen({
-    title: 'Tiga kata tadi',
-    body: [
-      h('p', {}, 'Tuliskan tiga kata yang Anda ingat di awal soal ringan. Urutannya tidak penting, dan salah ketik kecil tidak apa-apa.'),
-      inputs.map((el, i) => field(`Kata ke-${i + 1}`, el)),
-    ],
-    actions: [button('Lihat hasil', () => { state.recall.answers = inputs.map((el) => el.value.trim()); next(); })],
+    title: T.recallTitle,
+    body: [h('p', {}, T.recallText), inputs.map((el, i) => field(T.recallLabel(i + 1), el))],
+    actions: [button(T.showResult, () => { state.recall.answers = inputs.map((el) => el.value.trim()); next(); })],
   });
 }
 
 function answerKey() {
-  const items = [`Tiga kata: ${state.recall.words.join(', ')}`];
+  const items = [T.keyWords(state.recall.words.join(', '))];
   if (state.serial) {
-    items.push(`Hitung mundur: ${Array.from({ length: SERIAL_STEPS }, (_, i) => state.serial.start - 7 * (i + 1)).join(', ')}`);
+    items.push(T.keySerial(Array.from({ length: SERIAL_STEPS }, (_, i) => state.serial.start - 7 * (i + 1)).join(', ')));
   }
   if (state.backward) {
     const { kind, start } = state.backward;
-    const names = kind === 'months' ? MONTHS : WEEKDAYS;
-    items.push(`${kind === 'months' ? 'Bulan' : 'Hari'} mundur: ${backwardSequence(start, names.length).map((x) => names[x]).join(', ')}`);
+    const names = kind === 'months' ? L.months : L.weekdays;
+    items.push(T.keyBackward(kind, backwardSequence(start, names.length).map((x) => names[x]).join(', ')));
   }
   if (state.clock) {
-    items.push(`Jam: ${state.clock.items.map((c) => c.options.find((o) => o.id === c.correctId).label).join(' dan ')}`);
+    items.push(T.keyClock(state.clock.items.map((c) => c.options.find((o) => o.id === c.correctId).label).join(T.keyJoin)));
   }
-  if (state.shop) {
-    items.push(`Kembalian: ${state.shop.items.map((c) => rupiah.format(c.expected)).join(' dan ')}`);
-  }
-  items.push('Orientasi waktu dinilai berdasarkan jam dan tanggal di perangkat ini.');
+  if (state.shop) items.push(T.keyShop(state.shop.items.map((c) => formatMoney(c.expected)).join(T.keyJoin)));
+  items.push(T.keyOrientation);
   return items;
 }
 
 function resultScreen() {
   const r = scoreSession(state, state.orientationAt ?? new Date());
-  const level = LEVELS[r.level];
+  const level = L.levels[r.level];
 
   const rows = Object.entries(r.domains).map(([key, errors]) => {
     const max = DOMAIN_MAX[key];
     return h('tr', {},
-      h('th', { scope: 'row' }, DOMAIN_LABELS[key]),
+      h('th', { scope: 'row' }, L.domains[key]),
       h('td', {}, `${errors} / ${max}`),
-      h('td', {}, errors === 0 ? 'Baik' : errors >= max ? 'Banyak kesalahan' : 'Ada kesalahan'));
+      h('td', {}, errors === 0 ? T.statusGood : errors >= max ? T.statusMany : T.statusSome));
   });
 
   const restart = () => {
-    if (!window.confirm('Mulai ulang dengan soal baru? Hasil saat ini akan hilang karena tidak disimpan.')) return;
+    if (!window.confirm(T.restartConfirm)) return;
     startSession();
     go(0);
   };
 
-  const scale = h('ol', { class: 'scale', 'aria-label': 'Skala tingkat 0 sampai 3' },
-    LEVELS.map((l, i) => h('li', {
+  const scale = h('ol', { class: 'scale', 'aria-label': T.scaleAria },
+    L.levels.map((l, i) => h('li', {
       class: i === r.level ? `scale-step is-current level-${i}` : 'scale-step',
       'aria-current': i === r.level ? 'step' : false,
     }, h('span', { class: 'scale-num' }, String(i)), h('span', { class: 'scale-name' }, l.short))));
 
   return h('section', { class: 'screen' },
-    h('h2', { tabindex: '-1' }, `Tingkat ${r.level}: ${level.title}`),
+    h('h2', { tabindex: '-1' }, T.resultTitle(r.level, level.title)),
     scale,
     h('p', { class: 'lead' }, level.summary),
-    h('h3', {}, 'Yang sebaiknya dilakukan'),
+    h('h3', {}, T.adviceTitle),
     h('ul', {}, level.advice.map((a) => h('li', {}, a))),
-    h('h3', {}, 'Rincian skor'),
+    h('h3', {}, T.scoresTitle),
     h('dl', { class: 'scores' },
-      h('div', {}, h('dt', {}, 'Kesalahan soal ringan'),
-        h('dd', {}, `${r.cognitiveErrors} dari ${COGNITIVE_MAX} (makin rendah makin baik)`)),
-      h('div', {}, h('dt', {}, 'Perubahan keseharian'),
-        h('dd', {}, `${r.changes} dari ${state.changes.length} dijawab "Ya"`))),
+      h('div', {}, h('dt', {}, T.taskErrors), h('dd', {}, T.taskErrorsValue(r.cognitiveErrors, COGNITIVE_MAX))),
+      h('div', {}, h('dt', {}, T.changesTitle), h('dd', {}, T.changesValue(r.changes, state.changes.length)))),
     h('div', { class: 'table-wrap' },
       h('table', {},
-        h('caption', {}, 'Kesalahan per fungsi kognitif'),
-        h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Fungsi'), h('th', { scope: 'col' }, 'Kesalahan'), h('th', { scope: 'col' }, 'Keterangan'))),
+        h('caption', {}, T.tableCaption),
+        h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, T.colDomain), h('th', { scope: 'col' }, T.colErrors), h('th', { scope: 'col' }, T.colNote))),
         h('tbody', {}, rows))),
     h('details', {},
-      h('summary', {}, 'Lihat jawaban yang benar'),
+      h('summary', {}, T.keySummary),
       h('ul', {}, answerKey().map((t) => h('li', {}, t)))),
-    h('div', { class: 'notice' },
-      h('strong', {}, 'Ingat: '),
-      'ini hasil skrining, bukan diagnosis. Ambang tingkat disusun dari batas skor yang dipublikasikan untuk instrumen sejenis dan belum divalidasi secara klinis untuk kuis ini. Lihat ',
-      h('a', { href: 'about.html#metode' }, 'cara penilaian'), '.'),
+    h('div', { class: 'notice' }, h('strong', {}, T.resultNoticeStrong), withLink(T.resultNotice, 'about.html#method')),
     h('div', { class: 'actions' },
-      button('Cetak atau simpan PDF', () => window.print(), 'secondary'),
-      button('Mulai ulang dengan soal baru', restart)),
+      button(T.print, () => window.print(), 'secondary'),
+      button(T.restart, restart)),
   );
 }
 

@@ -1,10 +1,16 @@
-# Cek Daya Ingat
+# Recallo
 
-Kuis skrining mandiri berbahasa Indonesia untuk melihat tanda perubahan daya ingat dan fungsi
-berpikir yang berkaitan dengan Alzheimer dan demensia. **Bukan alat diagnosis.**
+*A 5-minute memory check · Cek daya ingat 5 menit*
+
+Kuis skrining mandiri dua bahasa (Indonesia dan Inggris) untuk melihat tanda perubahan daya ingat dan
+fungsi berpikir yang berkaitan dengan Alzheimer dan demensia. **Bukan alat diagnosis.**
+
+A bilingual (Indonesian/English) self-screening quiz for signs of change in memory and thinking
+related to Alzheimer's disease and dementia. **Not a diagnostic tool.**
 
 - Bank 30 pertanyaan (6 ranah gejala) + tugas kognitif acak; tiap sesi ±12 layar pendek (±5 menit).
 - Mode untuk diri sendiri atau untuk keluarga/pendamping.
+- Dua bahasa: `/id/` dan `/en/`; `/` diarahkan sesuai bahasa peramban, ada tombol ganti bahasa.
 - Hasil berupa tingkat 0–3 dengan saran tindak lanjut dan rincian per fungsi kognitif.
 - Daftar pustaka (jurnal terindeks Scopus) dan metode penilaian ada di halaman **Tentang**.
 - Tanpa akun, cookie, analitik, atau pengiriman data.
@@ -25,7 +31,7 @@ Lihat `AGENTS.md` (struktur folder) dan `ARCHITECTURE.md` (alur dan model skor).
 ## Menjalankan lokal
 
 ```bash
-npm run serve        # http://localhost:8080
+npm run serve        # http://localhost:8080 (pilih bahasa) → /id/ atau /en/
 npm test             # unit test
 npm run test:e2e     # E2E (butuh Playwright)
 ```
