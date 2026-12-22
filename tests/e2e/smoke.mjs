@@ -1,10 +1,10 @@
 // End-to-end smoke test: serves public/ with the production CSP and completes the quiz
 // several times (tasks are random) answering correctly, expecting level 0 each time.
 // Requires Playwright with Chromium available (not a project dependency; see TESTING.md).
-// Usage: node tests/e2e/smoke.mjs [--runs N] [--screenshots <dir>]
+// Usage: node tests/e2e/smoke.mjs [--lang id|en] [--runs N] [--screenshots <dir>]
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { extname, join, normalize, resolve } from 'node:path';
+import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
@@ -16,6 +16,7 @@ const arg = (name, fallback) => {
   const i = process.argv.indexOf(name);
   return i > -1 ? process.argv[i + 1] : fallback;
 };
+const LANGS = arg('--lang', 'id,en').split(',');
 const RUNS = Number(arg('--runs', 8));
 const shots = arg('--screenshots', null);
 
@@ -27,7 +28,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^\/+/, '') || 'index.html';
   const file = join(root, path.endsWith('/') ? `${path}index.html` : path);
-  if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
+  if (!file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
   try {
     const body = await readFile(file);
     res.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'Content-Security-Policy': csp });
@@ -45,7 +46,7 @@ const browser = await chromium.launch();
 const errors = [];
 const summary = [];
 try {
-  for (const lang of ['id', 'en']) {
+  for (const lang of LANGS) {
     const L = LOCALES[lang];
     const T = L.ui;
     const seenScreens = new Set();
@@ -54,10 +55,14 @@ try {
     const page = await browser.newPage({ viewport: { width: 420, height: 900 } });
     page.on('console', (m) => { if (m.type() === 'error') errors.push(`${lang}: ${m.text()}`); });
     page.on('pageerror', (e) => errors.push(`${lang}: ${e.message}`));
-    page.on('dialog', (d) => d.accept());
+    let acceptDialogs = true;
+    page.on('dialog', (d) => (acceptDialogs ? d.accept() : d.dismiss()));
     const snap = async (name) => { if (shots) await page.screenshot({ path: `${shots}/${lang}-${name}.png`, fullPage: true }); };
-    const h2 = async () => (await page.locator('h2').textContent()).trim();
-    const next = () => page.getByRole('button', { name: T.next, exact: true }).click();
+    const heading = async () => (await page.locator('h1').textContent()).trim();
+    // Pointer clicks right after a screen change are ignored on purpose (double-tap guard).
+    const settle = () => page.waitForTimeout(430);
+    const tap = async (name) => { await page.getByRole('button', { name, exact: true }).click(); await settle(); };
+    const next = () => tap(T.next);
     const clockTimeOf = (title) => { const m = /(\d{1,2}):(\d{2})/.exec(title); return m && title === T.clockTitle(m[0]) ? [Number(m[1]), Number(m[2])] : null; };
     const serialStartOf = (title) => Array.from({ length: 21 }, (_, i) => 80 + i).find((n) => title === T.serialTitle(n));
 
@@ -72,32 +77,51 @@ try {
     await snap('01-intro');
 
     // Validation: cannot start without choosing a mode and consenting.
+    await settle();
     await page.getByRole('button', { name: T.start }).click();
-    await page.getByRole('alert').waitFor();
-    assert.equal((await page.getByRole('alert').textContent()).trim(), T.errMode);
+    await page.locator('#mode-error').waitFor();
+    assert.equal((await page.locator('#mode-error').textContent()).trim(), T.errMode);
+    assert.equal((await page.locator('#consent-error').textContent()).trim(), T.errConsent);
+
+    // Larger text toggles and reports its state; read aloud shows only with an on-device voice.
+    const larger = page.getByRole('button', { name: T.textLarger });
+    await larger.click();
+    assert.equal(await larger.getAttribute('aria-pressed'), 'true');
+    await larger.click();
+    const hasVoice = await page.evaluate(() => speechSynthesis.getVoices().some((v) => v.localService && v.lang.startsWith(document.documentElement.lang)));
+    assert.equal(await page.getByRole('button', { name: T.readAloud }).isVisible(), hasVoice);
 
     for (let run = 0; run < RUNS; run++) {
       const mode = run % 2 === 0 ? 'self' : 'other';
       await page.getByLabel(mode === 'self' ? T.modeSelf : T.modeOther, { exact: true }).check();
       await page.getByLabel(T.consent).check();
-      await page.getByRole('button', { name: T.start }).click();
+      await tap(T.start);
 
       // Part 1: 6 questions; exercise Back once.
       for (let i = 0; i < 6; i++) {
-        const q = (await page.locator('legend.question').textContent()).trim();
+        const q = (await page.locator('#question').textContent()).trim();
         seenQuestions.add(q);
         assert.doesNotMatch(q, /[{}]/, `unfilled token: ${q}`);
         if (run === 0 && i === 0) await snap('02-question');
         const no = page.getByRole('button', { name: T.answerNo, exact: true });
+        if (run === 0 && i === 0) {
+          await no.dblclick(); // a double tap answers one question only
+          assert.equal(await page.locator('.progress-label').textContent(), T.part1(2, 6), 'double tap skipped a question');
+          await settle();
+          continue;
+        }
         await no.click(); // tapping an answer advances
+        await settle();
         if (run === 0 && i === 1) {
-          await page.getByRole('button', { name: T.back }).click();
+          await page.goBack(); // the device's Back button returns to the previous question
+          await settle();
           assert.equal(await no.getAttribute('aria-pressed'), 'true', 'answer kept after going back');
           await no.click();
+          await settle();
         }
       }
 
-      await page.getByRole('button', { name: T.tasksReady }).click();
+      await tap(T.tasksReady);
       await page.getByRole('button', { name: T.wordsDone }).click();
       assert.equal((await page.getByRole('alert').textContent()).trim(), T.errCards);
       const cards = page.locator('.word-card');
@@ -106,18 +130,38 @@ try {
       assert.equal(words.length, 3);
       words.forEach((w) => assert.ok(L.words.includes(w), `${w} not in ${lang} word pool`));
       if (run === 0) await snap('03-words');
-      await page.getByRole('button', { name: T.wordsDone }).click();
+      await tap(T.wordsDone);
+
+      // Device Back during the tasks asks first; staying keeps the current screen.
+      if (run === 0) {
+        acceptDialogs = false;
+        await page.goBack();
+        await page.waitForTimeout(100);
+        acceptDialogs = true;
+        assert.equal(await heading(), T.orientTitle, 'Back must not leave the tasks when declined');
+        // Blank answers warn once before they can be skipped.
+        await next();
+        assert.equal((await page.getByRole('alert').textContent()).trim(), T.warnBlank);
+        assert.equal(await page.getByRole('button', { name: T.skip }).count(), 1);
+      }
 
       // Walk the random part until the result appears.
       for (let guard = 0; guard < 20; guard++) {
-        const title = await h2();
+        const title = await heading();
         if (title === T.orientTitle) {
           seenScreens.add('orientation');
-          const now = await page.evaluate(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth(), w: d.getDay(), t: d.toTimeString().slice(0, 5) }; });
+          const now = await page.evaluate(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth(), w: d.getDay() }; });
           await page.getByLabel(T.orientYear).fill(String(now.y));
           await page.getByRole('group', { name: T.orientMonth }).getByRole('button', { name: L.months[now.m], exact: true }).click();
           await page.getByRole('group', { name: T.orientWeekday }).getByRole('button', { name: L.weekdays[now.w], exact: true }).click();
-          await page.getByLabel(T.orientTime).fill(now.t);
+          if (!seenScreens.has('orient-shot')) { await snap('04-date'); seenScreens.add('orient-shot'); }
+          await next();
+        } else if (title === T.timeTitle) {
+          const h = await page.evaluate(() => new Date().getHours());
+          const part = h < 5 ? 'night' : h < 12 ? 'morning' : h < 16 ? 'afternoon' : h < 19 ? 'evening' : 'night';
+          await page.getByRole('group', { name: T.timeHour, exact: true }).getByRole('button', { name: String(h % 12 || 12), exact: true }).click();
+          await page.getByRole('group', { name: T.timePart, exact: true }).getByRole('button', { name: L.dayParts[part], exact: true }).click();
+          if (!seenScreens.has('time-shot')) { await snap('04-time'); seenScreens.add('time-shot'); }
           await next();
         } else if (serialStartOf(title) !== undefined) {
           seenScreens.add('serial');
@@ -145,6 +189,7 @@ try {
           // Short hand via the turn buttons (30° per press), long hand by tapping the face.
           for (let i = 0; i < hour % 12; i++) await page.locator('[data-turn="1"]').click();
           await page.getByRole('button', { name: T.minuteHand }).click();
+          await page.locator('.clock').scrollIntoViewIfNeeded();
           const box = await page.locator('.clock').boundingBox();
           const a = (minute * 6 * Math.PI) / 180;
           await page.mouse.click(box.x + box.width / 2 + Math.sin(a) * box.width * 0.35, box.y + box.height / 2 - Math.cos(a) * box.height * 0.35);
@@ -163,7 +208,7 @@ try {
           await next();
         } else if (title === T.recallTitle) {
           for (let i = 0; i < 3; i++) await page.getByLabel(T.recallLabel(i + 1), { exact: true }).fill(words[i]);
-          await page.getByRole('button', { name: T.showResult }).click();
+          await tap(T.showResult);
           break;
         } else {
           throw new Error(`${lang}: unexpected screen: ${title}`);
@@ -174,12 +219,12 @@ try {
       await page.locator('.scale-step').nth(2).click();
       assert.match(await page.locator('.peek').textContent(), new RegExp(L.levels[2].title));
       if (run === 0) await snap('05-result');
-      assert.equal(await h2(), T.resultTitle(0, L.levels[0].title), `${lang} run ${run}: perfect answers should give level 0`);
+      assert.equal(await heading(), T.resultTitle(0, L.levels[0].title), `${lang} run ${run}: perfect answers should give level 0`);
       assert.equal(await page.locator('.scale [aria-current="step"] .scale-num').textContent(), '0');
       assert.match(await page.locator('.scores').textContent(), new RegExp(T.taskErrorsValue(0, 24).replace(/[()]/g, '\\$&')));
       assert.equal(await page.locator('tbody tr').count(), 4, 'orientation, memory and two optional tasks');
 
-      await page.getByRole('button', { name: T.restart }).click();
+      await tap(T.restart);
       await page.getByRole('button', { name: T.start }).waitFor();
     }
 

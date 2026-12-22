@@ -26,6 +26,7 @@ Lihat `AGENTS.md` (struktur folder) dan `ARCHITECTURE.md` (alur dan model skor).
 ## Kebutuhan
 
 - Peramban modern (Chrome, Firefox, Safari, Edge terbaru).
+- Tombol "Bacakan" hanya muncul bila perangkat punya suara lokal untuk bahasa tersebut.
 - Pengembangan: Node.js ≥ 20, Python 3 (server lokal), opsional Playwright + Chromium untuk E2E.
 
 ## Menjalankan lokal
@@ -49,13 +50,16 @@ Tidak ada variabel lingkungan atau secret yang dibutuhkan.
 ## Keterbatasan
 
 Ambang skor bersifat heuristik dan belum divalidasi klinis; orientasi waktu dinilai dari jam perangkat;
-hasil dipengaruhi pendidikan, bahasa, penglihatan, dan suasana hati. Detail di `public/about.html`.
+hasil dipengaruhi pendidikan, bahasa, penglihatan, dan suasana hati. Detail di `public/id/about.html`.
 
 ## Dokumentasi
 
 `AGENTS.md`/`CLAUDE.md` (instruksi agen) · `DESIGN.md` · `RULES.md` · `SKILLS.md` · `ARCHITECTURE.md` ·
 `SECURITY.md` · `TESTING.md`
 
-## Lisensi pihak ketiga
+## Lisensi
+
+Belum ada lisensi untuk kode dan teks kuis ini; tanpa lisensi, semua hak dipegang pemilik repo.
+
 
 Font Atkinson Hyperlegible © Braille Institute of America, SIL Open Font License 1.1 (`public/fonts/OFL.txt`).

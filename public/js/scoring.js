@@ -56,13 +56,13 @@ export function levenshtein(a, b) {
   return prev[b.length];
 }
 
-/** A recalled word counts if it matches exactly, or with one typo for words of 5+ letters. */
+/** A recalled word counts if it matches exactly, as an English plural, or with one typo for words of 4+ letters. */
 export function wordMatches(target, answer) {
   const t = normalizeWord(target);
   const a = normalizeWord(answer);
   if (!t || !a) return false;
-  if (t === a) return true;
-  return t.length >= 5 && levenshtein(t, a) <= 1;
+  if (a === t || a === `${t}s`) return true;
+  return t.length >= 4 && levenshtein(t, a) <= 1;
 }
 
 /** Number of target words recalled. Each answer can satisfy at most one target. */
@@ -91,30 +91,36 @@ export function minutesApart(aMinutes, bMinutes) {
   return Math.min(d, 1440 - d);
 }
 
-/** Parse "HH:MM" into minutes since midnight, or null. */
-export function parseTime(value) {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(String(value ?? '').trim());
-  if (!m) return null;
-  const h = Number(m[1]);
-  const min = Number(m[2]);
-  if (h > 23 || min > 59) return null;
-  return h * 60 + min;
+/**
+ * Hour (0-23) for a spoken time such as "3 in the afternoon", or null if incomplete.
+ * Edge cases follow everyday use: "12 at night" is 0, "2 at night" is 2, "11 siang" is 11.
+ */
+export function guessHour(hour, part) {
+  const h = toIndex(hour);
+  if (!(h >= 1 && h <= 12)) return null;
+  const pm = h === 12 ? 12 : h + 12;
+  if (part === 'morning') return h % 12;
+  if (part === 'afternoon') return h === 10 || h === 11 ? h : pm;
+  if (part === 'evening') return h === 12 ? 0 : pm;
+  if (part === 'night') return h === 12 ? 0 : h <= 5 ? h : pm;
+  return null;
 }
 
 /**
- * Orientation errors, checked against the device clock `now`.
- * answers: { year: string, month: "0".."11", weekday: "0".."6", time: "HH:MM" }
+ * Orientation errors. The date is checked against the device clock at `dateAt`, the time at `timeAt`
+ * (separate screens, so crossing midnight between them is not an error).
+ * answers: { year: string, month: "0".."11", weekday: "0".."6", hour: "1".."12", part: see guessHour }
  */
-export function orientationErrors(answers, now) {
+export function orientationErrors(answers, dateAt, timeAt = dateAt) {
   const yearRaw = String(answers.year ?? '').trim();
   const year = /^\d{4}$/.test(yearRaw) ? Number(yearRaw) : Number.NaN;
-  const guess = parseTime(answers.time);
-  const actual = now.getHours() * 60 + now.getMinutes();
+  const guess = guessHour(answers.hour, answers.part);
+  const actual = timeAt.getHours() * 60 + timeAt.getMinutes();
   return {
-    year: year === now.getFullYear() ? 0 : WEIGHTS.year,
-    month: toIndex(answers.month) === now.getMonth() ? 0 : WEIGHTS.month,
-    weekday: toIndex(answers.weekday) === now.getDay() ? 0 : WEIGHTS.weekday,
-    time: guess !== null && minutesApart(guess, actual) <= 60 ? 0 : WEIGHTS.time,
+    year: year === dateAt.getFullYear() ? 0 : WEIGHTS.year,
+    month: toIndex(answers.month) === dateAt.getMonth() ? 0 : WEIGHTS.month,
+    weekday: toIndex(answers.weekday) === dateAt.getDay() ? 0 : WEIGHTS.weekday,
+    time: guess !== null && minutesApart(guess * 60, actual) <= 60 ? 0 : WEIGHTS.time,
   };
 }
 
@@ -201,10 +207,11 @@ export function overallLevel(cognitiveErrors, changes) {
 
 /**
  * Score a complete session. `state.tasks` lists the optional tasks in the session
- * ('serial' | 'months' | 'days' | 'clock' | 'shop'). `now` is when orientation was answered.
+ * ('serial' | 'months' | 'days' | 'clock' | 'shop'). `dateAt` and `timeAt` are when
+ * the two orientation screens were answered.
  */
-export function scoreSession(state, now) {
-  const orientation = orientationErrors(state.orientation, now);
+export function scoreSession(state, dateAt, timeAt = dateAt) {
+  const orientation = orientationErrors(state.orientation, dateAt, timeAt);
   const domains = {
     orientation: orientation.year + orientation.month + orientation.weekday + orientation.time,
     memory: recallErrors(state.recall.words, state.recall.answers),

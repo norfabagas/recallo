@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { levenshtein, normalizeWord } from '../../public/js/scoring.js';
 import { LOCALES, getLocale, personalize } from '../../public/js/i18n/index.js';
 
 const { id, en } = LOCALES;
@@ -48,6 +49,8 @@ for (const L of [id, en]) {
     assert.equal(new Set(L.words).size, L.words.length);
     const names = [...L.months, ...L.weekdays].map((x) => x.toLowerCase());
     L.words.forEach((w) => assert.ok(!names.includes(w), w));
+    // Typo tolerance must never accept one pool word for another.
+    L.words.forEach((a, i) => L.words.slice(i + 1).forEach((b) => assert.ok(levenshtein(normalizeWord(a), normalizeWord(b)) > 1, `${a}/${b}`)));
   });
 
   test(`${L.lang}: calendar names and levels`, () => {

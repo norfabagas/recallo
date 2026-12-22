@@ -22,33 +22,38 @@ doctor's visit. The interface must be calm, legible and impossible to mistake fo
 | `--ink` / `--ink-muted` | #16242f / #4a5a66 | text |
 | `--forget` / `--forget-deep` | #2f5fa8 / #224a86 | actions, links, selection / hover |
 | `--forget-wash` | #dde7f4 | notices, selected option |
+| `--edge` | #6a7a86 | control borders (≥3:1); `--line` is for dividers only |
+| `--cash` | #e4efe6 | notes and coins |
 | `--pollen` | #f2c230 | focus ring (with ink outline) |
 | `--l0`…`--l3` | green → red | result scale only |
 
-Type scale 1.25 on an 18px base: 18 / 22.5 / 28 / ~40px. Line length ≤ 38rem. Radii: 8px controls, 12px blocks.
+Type scale 1.25 on an 18px base: 18 / 22.5 / 28 / ~40px; no text below 16px; "Larger text" raises the base to 24px. Line length ≤ 38rem. Radii: 8px controls, 12px blocks.
 
 ## Components and patterns
 
-- Header: brand, Quiz, About, and a compact language switch ("ID"/"EN", full name as accessible label) that links to the same page in the other language.
+- Header: brand, Quiz, About, and a language switch showing the full language name that links to the same page in the other language.
 - One question or task per screen; progress label states position ("Bagian 2: tugas 3 dari 5").
 - Choices are large tappable "cards" (answer buttons; radios on the intro), tiles and keys ≥48px. Buttons ≥48px. Primary action right, Back left.
 - Result: 4-step scale (0–3) with current level filled; tapping any step explains it; then advice, score breakdown, answer key.
 - Interaction: tap-first controls (answers advance on tap, Back to correct), flip cards, number pad, ordered
   tiles, notes-and-coins tray, draggable clock hands with button alternatives. No right/wrong feedback
   before the result. Motion only confirms an action and is disabled under `prefers-reduced-motion`.
+- Display help on every quiz screen: "Larger text" and "Read aloud" (only with an on-device voice).
+- The question itself is the page heading, so it gets focus and is read first.
+- Buttons carry words, not symbols alone; selection shows a check mark as well as colour.
 - No eyebrow labels, no all-caps, no decorative motion, no stripe-bordered cards.
 
 ## States
 
-- Validation errors: inline `role="alert"` text naming what to do ("Pilih salah satu jawaban.").
-- Blank task answers are allowed and scored as wrong (users are told "kosongkan saja").
+- Validation errors: `role="alert"` text beside the field, focus moved to it.
+- Blank task answers are allowed and scored as wrong (one warning, then "Lewati saja" / "Skip anyway").
 - No loading/empty states (static, instant). `<noscript>` message when JS is off.
 - Destructive: restarting from the result asks for confirmation (results are not stored).
 - Leaving mid-quiz triggers the browser's unsaved-changes prompt.
 
 ## Accessibility
 
-Labels on every control, focus moved to each screen's heading, visible two-tone focus ring,
+Target: WCAG 2.2 AA. Labels on every control, drag always has a button alternative, forced-colors support, focus moved to each screen's heading, visible two-tone focus ring,
 skip link, `prefers-reduced-motion` respected, print stylesheet for results, WCAG AA contrast.
 
 ## Copy

@@ -13,7 +13,8 @@ Reusable capabilities for developers and AI agents working on this repo.
 
 - Netlify MCP (`create-new-project`, `deploy-site`) for deployment; requires user approval and network access to Netlify hosts.
 - Web search to verify citations; results are untrusted and every reference must be checked against the publisher/PubMed record.
-- `frontend-design` skill for the anti-slop design audit.
+- `frontend-design` skill and the `ui-ux-pro-max` guidelines (github.com/nextlevelbuilder/ui-ux-pro-max-skill, MIT; read only) for design audits.
+- axe-core for accessibility audits, run from outside the repo.
 
 ## Boundaries
 

@@ -26,16 +26,20 @@ If Playwright is installed globally, run E2E with `NODE_PATH=$(npm root -g)`.
 
 **E2E (`tests/e2e/smoke.mjs`)** — served with the production CSP, run for **both** `id` and `en`
 (labels come from the locale files):
+- Safeguards: double tap answers one question only, device Back returns to the previous question and asks
+  before leaving part 2, blank answers warn once, larger text toggle, read-aloud visibility.
 - Language chooser and switch, intro validation (mode + consent required), Back keeps answers, both self and carer modes,
   N random sessions answered correctly must reach level 0 and 0/24, result table lists exactly the
   asked domains, recall words come from the page's language, restart produces a new session,
   About page shows 15 references and the method anchor, no console/CSP errors.
+- `--lang id` / `--lang en` runs one language, so both can run in parallel.
 - Not covered locally: Netlify language redirects (check on the deployed site).
 
 ## Not covered / limitations
 
 - No clinical validation of the quiz (out of scope for software tests).
-- No automated cross-browser run (Chromium only), no automated accessibility audit, no visual regression.
+- No automated cross-browser run (Chromium only), no visual regression. Accessibility was
+  checked by hand-run axe-core on every screen (not part of the repo); no test with a real screen reader or phone.
 - Load/performance, concurrency, backup and migration tests are not applicable (static site, no state).
 
 ## Completion criteria

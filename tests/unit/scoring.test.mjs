@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   COGNITIVE_MAX, DOMAIN_MAX, OPTIONAL_TASK_MAX, backwardErrors, backwardSequence, changesBand, changesScore,
-  clockErrors, cognitiveBand, minutesApart, orientationErrors, overallLevel, isClockCorrect, parseTime,
+  clockErrors, cognitiveBand, minutesApart, orientationErrors, overallLevel, isClockCorrect, guessHour,
   recallErrors, recalledCount, scoreSession, serialErrors, shopErrors, wordMatches,
 } from '../../public/js/scoring.js';
 
@@ -15,31 +15,42 @@ test('every optional task has the same maximum, so any session max is 24', () =>
 });
 
 test('orientation: all correct scores 0', () => {
-  const e = orientationErrors({ year: '2026', month: '11', weekday: String(NOW.getDay()), time: '14:00' }, NOW);
+  const e = orientationErrors({ year: '2026', month: '11', weekday: String(NOW.getDay()), hour: '2', part: 'afternoon' }, NOW);
   assert.deepEqual(e, { year: 0, month: 0, weekday: 0, time: 0 });
 });
 
 test('orientation: blank answers are wrong, not January / Sunday', () => {
   const jan = new Date(2026, 0, 4, 9, 0); // a Sunday in January
   assert.equal(jan.getDay(), 0);
-  assert.deepEqual(orientationErrors({ year: '', month: '', weekday: '', time: '' }, jan), { year: 4, month: 3, weekday: 1, time: 2 });
+  assert.deepEqual(orientationErrors({ year: '', month: '', weekday: '', hour: '', part: '' }, jan), { year: 4, month: 3, weekday: 1, time: 2 });
 });
 
 test('orientation: time within 60 minutes passes, beyond fails, wraps midnight', () => {
-  const base = { year: '2026', month: '11', weekday: '1' };
-  assert.equal(orientationErrors({ ...base, time: '15:30' }, NOW).time, 0);
-  assert.equal(orientationErrors({ ...base, time: '15:31' }, NOW).time, 2);
-  assert.equal(orientationErrors({ ...base, time: '00:20' }, new Date(2026, 11, 21, 23, 40)).time, 0);
+  const at = (hour, part, h, m) => orientationErrors({ year: '', month: '', weekday: '', hour, part }, NOW, new Date(2026, 11, 21, h, m)).time;
+  assert.equal(at('3', 'afternoon', 14, 0), 0);
+  assert.equal(at('3', 'afternoon', 13, 59), 2);
+  assert.equal(at('3', 'morning', 15, 0), 2);
+  assert.equal(at('12', 'night', 23, 40), 0);
+  assert.equal(at('3', '', 15, 0), 2);
+});
+
+test('orientation: date is judged when the date was answered, even if midnight passes before the time', () => {
+  const dateAt = new Date(2026, 11, 31, 23, 59, 50);
+  const a = { year: '2026', month: '11', weekday: String(dateAt.getDay()), hour: '12', part: 'night' };
+  assert.deepEqual(orientationErrors(a, dateAt, new Date(2027, 0, 1, 0, 0, 5)), { year: 0, month: 0, weekday: 0, time: 0 });
 });
 
 test('orientation: rejects partial year', () => {
-  assert.equal(orientationErrors({ year: '26', month: '11', weekday: '1', time: '14:30' }, NOW).year, 4);
+  assert.equal(orientationErrors({ year: '26', month: '11', weekday: '1', hour: '2', part: 'afternoon' }, NOW).year, 4);
 });
 
-test('parseTime and minutesApart', () => {
-  assert.equal(parseTime('07:05'), 425);
-  assert.equal(parseTime('24:00'), null);
-  assert.equal(parseTime('abc'), null);
+test('guessHour and minutesApart', () => {
+  const cases = [['7', 'morning', 7], ['12', 'morning', 0], ['11', 'afternoon', 11], ['12', 'afternoon', 12], ['1', 'afternoon', 13],
+    ['6', 'evening', 18], ['12', 'evening', 0], ['8', 'night', 20], ['12', 'night', 0], ['2', 'night', 2]];
+  cases.forEach(([h, part, want]) => assert.equal(guessHour(h, part), want, `${h} ${part}`));
+  assert.equal(guessHour('', 'night'), null);
+  assert.equal(guessHour('13', 'night'), null);
+  assert.equal(guessHour('3', ''), null);
   assert.equal(minutesApart(10, 1430), 20);
 });
 
@@ -58,10 +69,12 @@ test('backward sequences wrap around months and weekdays', () => {
   assert.equal(backwardErrors(0, 7, ['6', '5', '4', '3']), 0);
 });
 
-test('word recall tolerates one typo on long words only', () => {
+test('word recall tolerates one typo from 4 letters, and English plurals', () => {
   assert.ok(wordMatches('jendela', 'jendla'));
   assert.ok(wordMatches('Kucing', ' kucing '));
-  assert.ok(!wordMatches('topi', 'tapi'));
+  assert.ok(wordMatches('topi', 'topj'));
+  assert.ok(wordMatches('key', 'keys'));
+  assert.ok(!wordMatches('key', 'kex'));
   assert.ok(!wordMatches('apel', ''));
 });
 
@@ -104,7 +117,7 @@ function perfectState(tasks) {
   return {
     tasks,
     changes: Array(6).fill('no'),
-    orientation: { year: '2026', month: '11', weekday: String(NOW.getDay()), time: '14:30' },
+    orientation: { year: '2026', month: '11', weekday: String(NOW.getDay()), hour: '2', part: 'afternoon' },
     serial: { start: 95, answers: ['88', '81', '74', '67'] },
     backward: { start: 5, answers: ['4', '3', '2', '1'] },
     clock: { items: [{ hour: 3, minute: 15, setHourDeg: 90, setMinute: 15 }, { hour: 8, minute: 30, setHourDeg: 255, setMinute: 30 }] },
@@ -127,7 +140,7 @@ test('scoreSession: perfect session is level 0 for any task pair, and only inclu
 test('scoreSession: empty session reaches the maximum for any task pair', () => {
   for (const pair of PAIRS) {
     const st = perfectState(pair);
-    st.orientation = { year: '', month: '', weekday: '', time: '' };
+    st.orientation = { year: '', month: '', weekday: '', hour: '', part: '' };
     st.serial.answers = [];
     st.backward.answers = [];
     st.clock.items.forEach((c) => { c.setHourDeg = null; c.setMinute = null; });

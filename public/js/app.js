@@ -1,6 +1,7 @@
 import { getLocale, personalize } from './i18n/index.js';
 import { clockTask, cycleStart, pickWords, planSession, serialStart, shopTask, shuffle } from './generate.js';
 import { h } from './ui/dom.js';
+import { isSpeaking, localVoice, onVoicesChanged, speak, stopSpeaking } from './ui/speech.js';
 import { choiceGrid, clockSetter, moneyBuilder, numberPad, sequenceTiles, wordCards } from './ui/widgets.js';
 import {
   BACKWARD_STEPS, CLOCK_ITEMS, COGNITIVE_MAX, DOMAIN_MAX, RECALL_WORDS, SERIAL_STEPS, SHOP_ITEMS,
@@ -19,7 +20,7 @@ const money = new Intl.NumberFormat(L.numberLocale, {
 const formatMoney = (minor) => money.format(minor / 10 ** L.money.fractionDigits);
 
 /** [before, linkText, after] copy with an inline link. */
-const withLink = ([before, text, after], href) => [before, h('a', { href }, text), after];
+const withLink = ([before, text, after], attrs) => [before, h('a', attrs, text), after];
 
 // ---------- session ----------
 let state;
@@ -42,9 +43,10 @@ function newSession() {
     plan,
     tasks: plan.tasks,
     changes: Array(plan.changeItems.length).fill(null),
-    recall: { words: pickWords(L.words, RECALL_WORDS, rng), revealed: [], answers: [] },
-    orientation: { year: '', month: '', weekday: '', time: '' },
-    orientationAt: null,
+    recall: { words: pickWords(L.words, RECALL_WORDS, rng), revealed: [], answers: Array(RECALL_WORDS).fill('') },
+    orientation: { year: '', month: '', weekday: '', hour: '', part: '' },
+    dateAt: null,
+    timeAt: null,
   };
   for (const t of plan.tasks) {
     if (t === 'serial') st.serial = { start: serialStart(rng), answers: Array(SERIAL_STEPS).fill('') };
@@ -67,7 +69,7 @@ function buildSteps(st) {
   st.plan.changeItems.forEach((_, i) => list.push({ id: `change-${i}`, where: T.part1(i + 1, n) }));
   list.push({ id: 'tasks-intro', where: T.part2Intro });
 
-  const taskScreens = [['words'], ['orientation']];
+  const taskScreens = [['words'], ['orientation', 'time']];
   for (const t of st.tasks) {
     if (t === 'clock') taskScreens.push(Array.from({ length: CLOCK_ITEMS }, (_, i) => `clock-${i}`));
     else if (t === 'shop') taskScreens.push(Array.from({ length: SHOP_ITEMS }, (_, i) => `shop-${i}`));
@@ -88,20 +90,44 @@ function startSession() {
   steps = buildSteps(state);
 }
 
-function inProgress() {
-  return stepIndex > 0 && steps[stepIndex].id !== 'result';
-}
-
 let stepIndex;
-window.addEventListener('beforeunload', (e) => {
-  if (inProgress()) e.preventDefault();
-});
 
 function go(index) {
   stepIndex = index;
   render();
 }
 const next = () => go(stepIndex + 1);
+
+// ---------- protection against accidental loss ----------
+// Nothing is stored, so leaving at any point after the intro (result included) loses the session.
+window.addEventListener('beforeunload', (e) => {
+  if (stepIndex > 0) e.preventDefault();
+});
+
+// One history entry stands for the running quiz, so the device's Back button stays inside it:
+// previous question in part 1, a confirmation afterwards (going back would show the words again).
+const holdHistory = () => { if (!history.state?.quiz) history.pushState({ quiz: true }, ''); };
+window.addEventListener('popstate', () => {
+  if (stepIndex === 0) return;
+  if (steps[stepIndex].id.startsWith('change-')) {
+    if (stepIndex > 1) holdHistory();
+    go(stepIndex - 1);
+  } else if (window.confirm(T.leaveConfirm)) {
+    startSession();
+    go(0);
+  } else holdHistory();
+});
+
+// A shaky or double tap must not answer the screen that has just appeared.
+const TAP_GUARD_MS = 400;
+let shownAt = 0;
+root.addEventListener('click', (e) => {
+  const fromPointer = e.detail > 0; // keyboard and assistive technology clicks have detail 0
+  if (fromPointer && performance.now() - shownAt < TAP_GUARD_MS && e.target.closest('.screen')) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}, true);
 
 // ---------- shared layout pieces ----------
 function progress(where) {
@@ -112,14 +138,41 @@ function progress(where) {
   );
 }
 
+function errorBox(id) {
+  return h('p', { class: 'form-error', role: 'alert', id, hidden: true });
+}
+
+function showError(box, msg) {
+  box.textContent = msg;
+  box.hidden = false;
+}
+
 function screen({ title, body, actions }) {
   const { where } = steps[stepIndex];
   return h('section', { class: 'screen' },
     where ? progress(where) : null,
-    h('h2', { tabindex: '-1' }, title),
+    h('h1', { tabindex: '-1' }, title),
     body,
     h('div', { class: 'actions' }, actions),
   );
+}
+
+/** Task screen: the first tap on Next with blanks left warns, the second skips. */
+function taskScreen({ title, body, isBlank, onNext = next, nextLabel = T.next }) {
+  const err = errorBox();
+  const advance = button(nextLabel, () => {
+    if (err.hidden && isBlank()) {
+      showError(err, T.warnBlank);
+      advance.textContent = T.skip;
+    } else onNext();
+  });
+  const recheck = () => {
+    if (err.hidden || isBlank()) return;
+    err.hidden = true;
+    advance.textContent = nextLabel;
+  };
+  const answers = h('div', { onclick: recheck, oninput: recheck, onpointerup: recheck }, body);
+  return screen({ title, body: [answers, err], actions: [advance] });
 }
 
 function button(label, onclick, variant = 'primary') {
@@ -141,44 +194,45 @@ function radios(name, options, checkedValue) {
       h('span', {}, label)));
 }
 
-function errorBox() {
-  return h('p', { class: 'form-error', role: 'alert', hidden: true });
-}
-
-function showError(box, msg) {
-  box.textContent = msg;
-  box.hidden = false;
-}
-
 // ---------- screens ----------
 function introScreen() {
-  const consent = h('input', { type: 'checkbox', id: 'consent' });
-  const err = errorBox();
-  const modes = h('fieldset', { class: 'choices' },
+  const consent = h('input', { type: 'checkbox', id: 'consent', 'aria-describedby': 'consent-error' });
+  const modeError = errorBox('mode-error');
+  const consentError = errorBox('consent-error');
+  const modes = h('fieldset', { class: 'choices', 'aria-describedby': 'mode-error' },
     h('legend', {}, T.modeLegend),
     radios('mode', [['self', T.modeSelf], ['other', T.modeOther]], state.mode));
 
   const start = () => {
     const picked = modes.querySelector('input:checked');
-    if (!picked) return showError(err, T.errMode);
-    if (!consent.checked) return showError(err, T.errConsent);
+    modeError.hidden = true;
+    consentError.hidden = true;
+    if (!consent.checked) {
+      showError(consentError, T.errConsent);
+      consent.focus();
+    }
+    if (!picked) {
+      showError(modeError, T.errMode);
+      modes.querySelector('input').focus();
+    }
+    if (!picked || !consent.checked) return;
     state.mode = picked.value;
+    holdHistory();
     next();
   };
 
   return screen({
     title: T.introTitle,
     body: [
-      h('p', { class: 'lead' }, withLink(T.introLead, 'about.html')),
-      h('div', { class: 'notice' }, h('strong', {}, T.introNoticeStrong), T.introNotice),
-      h('h3', {}, T.introContents),
+      h('p', { class: 'lead' }, withLink(T.introLead, { href: 'about.html' })),
       h('ol', { class: 'steps-list' },
         h('li', {}, T.introPart1(state.plan.changeItems.length)),
         h('li', {}, T.introPart2(taskCount))),
-      h('p', {}, T.introPrivacy),
-      modes,
+      h('p', { class: 'notice' }, h('strong', {}, T.introNoticeStrong), T.introNotice),
+      modes, modeError,
       h('label', { class: 'check', for: 'consent' }, consent, h('span', {}, T.consent)),
-      err,
+      consentError,
+      h('p', { class: 'hint' }, T.introPrivacy),
     ],
     actions: [button(T.start, start)],
   });
@@ -187,19 +241,19 @@ function introScreen() {
 function changeScreen(i) {
   const { domain, index } = state.plan.changeItems[i];
   const answers = [['yes', T.answerYes], ['no', T.answerNo], ['unknown', T.answerUnknown]];
+  // The statement is the heading, so it is what receives focus and is read out on every question.
   // Tapping an answer records it and moves on; "Back" allows corrections.
-  const fs = h('fieldset', { class: 'choices' },
-    h('legend', { class: 'question' }, personalize(L.changeBank[domain][index], L, state.mode)),
-    answers.map(([value, label]) => h('button', {
-      type: 'button', class: 'choice answer', 'aria-pressed': String(state.changes[i] === value),
-      onclick: () => { state.changes[i] = value; next(); },
-    }, label)));
-
-  return screen({
-    title: state.mode === 'self' ? T.changeTitleSelf : T.changeTitleOther,
-    body: [i === 0 ? h('p', { class: 'hint' }, T.changeHint) : null, fs],
-    actions: [button(T.back, () => go(stepIndex - 1), 'secondary')],
-  });
+  return h('section', { class: 'screen' },
+    progress(steps[stepIndex].where),
+    h('p', { id: 'change-context' }, state.mode === 'self' ? T.changeTitleSelf : T.changeTitleOther),
+    h('h1', { tabindex: '-1', id: 'question', 'aria-describedby': 'change-context' }, personalize(L.changeBank[domain][index], L, state.mode)),
+    h('div', { class: 'choices', role: 'group', 'aria-labelledby': 'question' },
+      answers.map(([value, label]) => h('button', {
+        type: 'button', class: 'choice answer', 'aria-pressed': String(state.changes[i] === value),
+        onclick: () => { state.changes[i] = value; next(); },
+      }, label))),
+    i === 0 ? h('p', { class: 'hint' }, T.changeHint) : null,
+    h('div', { class: 'actions' }, button(T.back, () => go(stepIndex - 1), 'secondary')));
 }
 
 function tasksIntroScreen() {
@@ -216,60 +270,75 @@ function tasksIntroScreen() {
 function wordsScreen() {
   const err = errorBox();
   const { words, revealed } = state.recall;
-  const done = () => {
-    if (words.some((_, i) => !revealed[i])) return showError(err, T.errCards);
-    window.speechSynthesis?.cancel();
-    next();
-  };
+  const allOpen = () => words.every((_, i) => revealed[i]);
   return screen({
     title: T.wordsTitle,
-    body: [h('p', {}, T.wordsText), h('div', { onclick: () => { err.hidden = true; } }, wordCards({ words, revealed, lang: L.numberLocale, t: T })), err],
-    actions: [button(T.wordsDone, done)],
+    body: [
+      h('p', {}, T.wordsText),
+      h('div', { onclick: () => { if (allOpen()) err.hidden = true; } }, wordCards({ words, revealed, t: T })),
+      err,
+    ],
+    actions: [button(T.wordsDone, () => (allOpen() ? next() : showError(err, T.errCards)))],
   });
 }
+
+/** Choice grid bound to one orientation answer. */
+const orientationGrid = (key, legend, options) => choiceGrid({
+  legend, options, value: state.orientation[key], onPick: (v) => { state.orientation[key] = v; },
+});
+const indexed = (names) => names.map((name, i) => [String(i), name]);
 
 function orientationScreen() {
   const o = state.orientation;
   const year = h('input', { id: 'year', type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: '4', value: o.year,
     'aria-describedby': 'year-hint', oninput: (e) => { o.year = e.target.value.trim(); } });
-  const time = h('input', { id: 'time', type: 'time', value: o.time, 'aria-describedby': 'time-hint',
-    oninput: (e) => { o.time = e.target.value; } });
-  const grid = (key, legend, names, className) => choiceGrid({
-    legend, className, value: o[key], options: names.map((n, i) => [String(i), n]), onPick: (v) => { o[key] = v; },
-  });
-
-  return screen({
+  return taskScreen({
     title: T.orientTitle,
     body: [
       h('p', {}, T.orientText),
+      orientationGrid('weekday', T.orientWeekday, indexed(L.weekdays)),
+      orientationGrid('month', T.orientMonth, indexed(L.months)),
       field(T.orientYear, year, T.orientYearHint),
-      grid('month', T.orientMonth, L.months, 'cols-3'),
-      grid('weekday', T.orientWeekday, L.weekdays, 'cols-3'),
-      field(T.orientTime, time, T.orientTimeHint),
     ],
-    actions: [button(T.next, () => { state.orientationAt = new Date(); next(); })],
+    isBlank: () => !o.year || !o.month || !o.weekday,
+    onNext: () => { state.dateAt = new Date(); next(); },
+  });
+}
+
+/** Tiles instead of <input type="time">: phone time pickers open on the current time and give the answer away. */
+function timeScreen() {
+  const o = state.orientation;
+  return taskScreen({
+    title: T.timeTitle,
+    body: [
+      h('p', {}, T.timeText),
+      orientationGrid('hour', T.timeHour, Array.from({ length: 12 }, (_, i) => [String(i + 1), String(i + 1)])),
+      orientationGrid('part', T.timePart, Object.entries(L.dayParts)),
+    ],
+    isBlank: () => !o.hour || !o.part,
+    onNext: () => { state.timeAt = new Date(); next(); },
   });
 }
 
 function serialScreen() {
   const { start, answers } = state.serial;
-  return screen({
+  return taskScreen({
     title: T.serialTitle(start),
     body: [h('p', {}, T.serialText(start, SERIAL_STEPS)), numberPad({ values: answers, labelFor: T.serialLabel, t: T })],
-    actions: [button(T.next, next)],
+    isBlank: () => answers.includes(''),
   });
 }
 
 function backwardScreen() {
   const b = state.backward;
   const names = b.kind === 'months' ? L.months : L.weekdays;
-  return screen({
+  return taskScreen({
     title: T.backwardTitle(b.kind, names[b.start]),
     body: [
       h('p', {}, T.backwardText(b.kind, names[b.start])),
-      sequenceTiles({ names, order: b.order, answers: b.answers, steps: BACKWARD_STEPS, labelFor: (i) => T.backwardLabel(b.kind, i), t: T }),
+      sequenceTiles({ names, order: b.order, answers: b.answers, labelFor: (i) => T.backwardLabel(b.kind, i), t: T }),
     ],
-    actions: [button(T.next, next)],
+    isBlank: () => b.answers.includes(null),
   });
 }
 
@@ -277,35 +346,36 @@ const clockLabel = ({ hour, minute }) => `${hour}:${String(minute).padStart(2, '
 
 function clockScreen(i) {
   const c = state.clock.items[i];
-  return screen({
+  return taskScreen({
     title: T.clockTitle(clockLabel(c)),
     body: [h('p', {}, T.clockHint), clockSetter({ item: c, t: T })],
-    actions: [button(T.next, next)],
+    isBlank: () => c.setHourDeg === 0 && c.setMinute === 0,
   });
 }
 
 function shopScreen(i) {
   const c = state.shop.items[i];
-  return screen({
+  return taskScreen({
     title: T.shopTitle,
     body: [
       h('p', { class: 'lead' }, T.shopLead(c.item, formatMoney(c.price), formatMoney(c.paid))),
       h('p', {}, T.shopText),
       moneyBuilder({ item: c, pieces: L.money.pieces, format: formatMoney, t: T }),
     ],
-    actions: [button(T.next, next)],
+    isBlank: () => c.given === null,
   });
 }
 
 function recallScreen() {
-  const inputs = Array.from({ length: RECALL_WORDS }, (_, i) =>
-    h('input', { id: `recall-${i}`, type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false',
-      value: state.recall.answers[i] ?? '' }));
-
-  return screen({
+  const { answers } = state.recall;
+  const inputs = answers.map((value, i) =>
+    h('input', { id: `recall-${i}`, type: 'text', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false',
+      value, oninput: (e) => { answers[i] = e.target.value.trim(); } }));
+  return taskScreen({
     title: T.recallTitle,
     body: [h('p', {}, T.recallText), inputs.map((el, i) => field(T.recallLabel(i + 1), el))],
-    actions: [button(T.showResult, () => { state.recall.answers = inputs.map((el) => el.value.trim()); next(); })],
+    isBlank: () => answers.includes(''),
+    nextLabel: T.showResult,
   });
 }
 
@@ -328,8 +398,9 @@ function answerKey() {
 }
 
 function resultScreen() {
-  const r = scoreSession(state, state.orientationAt ?? new Date());
+  const r = scoreSession(state, state.dateAt, state.timeAt);
   const level = L.levels[r.level];
+  const unknown = state.changes.filter((a) => a === 'unknown').length;
 
   const rows = Object.entries(r.domains).map(([key, errors]) => {
     const max = DOMAIN_MAX[key];
@@ -358,17 +429,18 @@ function resultScreen() {
   const scale = h('div', { class: 'scale', role: 'group', 'aria-label': T.scaleAria }, scaleButtons);
 
   return h('section', { class: 'screen' },
-    h('h2', { tabindex: '-1' }, T.resultTitle(r.level, level.title)),
+    h('h1', { tabindex: '-1' }, T.resultTitle(r.level, level.title)),
     scale,
     peek,
     h('p', { class: 'lead' }, level.summary),
-    h('h3', {}, T.adviceTitle),
+    unknown >= state.changes.length / 2 ? h('p', { class: 'notice' }, T.unknownNote) : null,
+    h('h2', {}, T.adviceTitle),
     h('ul', {}, level.advice.map((a) => h('li', {}, a))),
-    h('h3', {}, T.scoresTitle),
+    h('h2', {}, T.scoresTitle),
     h('dl', { class: 'scores' },
       h('div', {}, h('dt', {}, T.taskErrors), h('dd', {}, T.taskErrorsValue(r.cognitiveErrors, COGNITIVE_MAX))),
-      h('div', {}, h('dt', {}, T.changesTitle), h('dd', {}, T.changesValue(r.changes, state.changes.length)))),
-    h('div', { class: 'table-wrap' },
+      h('div', {}, h('dt', {}, T.changesTitle), h('dd', {}, T.changesValue(r.changes, state.changes.length, unknown)))),
+    h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': T.tableCaption },
       h('table', {},
         h('caption', {}, T.tableCaption),
         h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, T.colDomain), h('th', { scope: 'col' }, T.colErrors), h('th', { scope: 'col' }, T.colNote))),
@@ -376,7 +448,7 @@ function resultScreen() {
     h('details', {},
       h('summary', {}, T.keySummary),
       h('ul', {}, answerKey().map((t) => h('li', {}, t)))),
-    h('div', { class: 'notice' }, h('strong', {}, T.resultNoticeStrong), withLink(T.resultNotice, 'about.html#method')),
+    h('div', { class: 'notice' }, h('strong', {}, T.resultNoticeStrong), withLink(T.resultNotice, { href: 'about.html#method', target: '_blank', rel: 'noopener' })),
     h('div', { class: 'actions' },
       button(T.print, () => window.print(), 'secondary'),
       button(T.restart, restart)),
@@ -389,6 +461,7 @@ const VIEWS = {
   'tasks-intro': tasksIntroScreen,
   words: wordsScreen,
   orientation: orientationScreen,
+  time: timeScreen,
   serial: serialScreen,
   backward: backwardScreen,
   recall: recallScreen,
@@ -405,10 +478,37 @@ function render() {
   else if (kind === 'shop') view = shopScreen(Number(n));
   else throw new Error(`Unknown screen: ${id}`);
 
-  root.replaceChildren(view);
+  stopSpeaking();
+  root.replaceChildren(aids, view);
+  shownAt = performance.now();
   window.scrollTo(0, 0);
-  root.querySelector('h2')?.focus();
+  view.querySelector('h1').focus();
 }
+
+// ---------- display help: larger text and read aloud, on every screen ----------
+const largerText = button(T.textLarger, () => {
+  const on = document.documentElement.classList.toggle('text-large');
+  largerText.setAttribute('aria-pressed', String(on));
+}, 'aid');
+largerText.setAttribute('aria-pressed', 'false');
+
+const readAloud = button(T.readAloud, () => {
+  if (isSpeaking()) return stopSpeaking();
+  const parts = root.querySelectorAll('.screen :is(h1, h2, legend, li, label, p:not(.visually-hidden, [hidden]), .answer, .word-card)');
+  speak([...parts].map((el) => el.textContent).join('. '), L.lang);
+}, 'aid');
+// Offered only when the device itself has a voice for this language.
+const offerReadAloud = () => { readAloud.hidden = !localVoice(L.lang); };
+onVoicesChanged(offerReadAloud);
+offerReadAloud();
+
+const aids = h('div', { class: 'aids', role: 'group', 'aria-label': T.aidsLabel }, largerText, readAloud);
+
+// The skip link must not change the URL hash: that would look like the Back button to the quiz.
+document.querySelector('.skip').addEventListener('click', (e) => {
+  e.preventDefault();
+  root.querySelector('h1').focus();
+});
 
 startSession();
 go(0);

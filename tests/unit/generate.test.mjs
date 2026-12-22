@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TASK_GROUPS, clockTask, cycleStart, handAngles, planSession, serialStart, shopTask } from '../../public/js/generate.js';
+import { TASK_GROUPS, clockTask, cycleStart, planSession, serialStart, shopTask } from '../../public/js/generate.js';
 import { LOCALES } from '../../public/js/i18n/index.js';
 
 const id = LOCALES.id;
@@ -73,9 +73,4 @@ test('clockTask: valid 12-hour times with non-zero 5-minute marks, all reachable
     seen.add(`${t.hour}:${t.minute}`);
   }
   assert.equal(seen.size, 132);
-});
-
-test('handAngles', () => {
-  assert.deepEqual(handAngles(3, 0), { hour: 90, minute: 0 });
-  assert.deepEqual(handAngles(12, 30), { hour: 15, minute: 180 });
 });

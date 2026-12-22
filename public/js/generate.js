@@ -52,7 +52,7 @@ export function planSession(bank, rng, optionalCount = 2) {
 
 /**
  * Shopping task in the locale's currency. All amounts are in minor units.
- * money: { notes: [..], step, minPrice } — price and change are both at least minPrice - step.
+ * money: { notes: [..], step, minPrice } — price and change are both at least minPrice.
  */
 export function shopTask(rng, goods, money) {
   const paid = money.notes[randInt(rng, 0, money.notes.length - 1)];
@@ -65,9 +65,4 @@ export function shopTask(rng, goods, money) {
 /** Clock-setting task: a 12-hour time whose minute is a non-zero multiple of 5. */
 export function clockTask(rng) {
   return { hour: randInt(rng, 1, 12), minute: randInt(rng, 1, 11) * 5 };
-}
-
-/** Hand angles in degrees, clockwise from 12. */
-export function handAngles(hour, minute) {
-  return { hour: ((hour % 12) + minute / 60) * 30, minute: minute * 6 };
 }

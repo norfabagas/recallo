@@ -10,12 +10,13 @@ information, and hosting misconfiguration.
 
 | Risk | Control |
 |---|---|
-| XSS / injection | No `innerHTML`; all DOM built with `createElement`/`textContent`. Strict CSP: `default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'` (netlify.toml). |
+| XSS / injection | No `innerHTML`; all DOM built with `createElement`/`textContent`. Strict CSP: `default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'` (netlify.toml). |
 | Clickjacking | `frame-ancestors 'none'`, `X-Frame-Options: DENY`. |
-| Data exposure | No data collection, storage or transmission (`connect-src 'none'` enforces no fetch/XHR). `Referrer-Policy: no-referrer`. |
+| Data exposure | No data collection, storage or transmission (`connect-src 'none'` enforces no fetch/XHR; read-aloud only uses on-device voices). `Referrer-Policy: no-referrer`. |
+| Cross-origin embedding | `Cross-Origin-Resource-Policy` and `Cross-Origin-Opener-Policy`: `same-origin`. |
 | MIME sniffing | `X-Content-Type-Options: nosniff`. |
 | Unneeded APIs | `Permissions-Policy` disables camera, microphone, geolocation. |
-| Transport | Netlify HTTPS; `upgrade-insecure-requests`. |
+| Transport | Netlify HTTPS; `upgrade-insecure-requests`, HSTS (1 year). |
 | Supply chain | Zero runtime dependencies; fonts self-hosted from the official Google Fonts files (OFL); no CDNs. |
 | Secrets | None required; none in repo. |
 | Misleading health info | Persistent "not a diagnosis" notices; thresholds labelled heuristic; sources limited to Scopus-indexed journals. |
@@ -28,8 +29,7 @@ or state-changing endpoint. DoS protection is provided by Netlify's CDN.
 
 ## Accepted risks
 
-- Word read-aloud uses the browser's `speechSynthesis`; some browsers synthesize online, which would send the
-  tapped practice word (no user data) to the browser vendor. CSP cannot control this.
+- Read-aloud relies on the browser's own `localService` flag to pick on-device voices; the site cannot verify it.
 - Users can manipulate their own result in devtools; it affects only their own screen.
 - Device clock errors cause incorrect orientation scoring (disclosed on About page).
 - Heuristic thresholds have no clinical validation (disclosed in UI and About page).
@@ -38,6 +38,11 @@ or state-changing endpoint. DoS protection is provided by Netlify's CDN.
 
 Agents treat web/tool output as untrusted, must verify every citation, may not add network calls or
 dependencies, and need explicit user approval to deploy or push (see AGENTS.md, SKILLS.md).
+
+## Before publishing
+
+Scan the whole history, not only the working tree: `git log --all -p` for keys, tokens, private emails and local
+paths; check author emails with `git log --all --format='%ae %ce'`.
 
 ## Reporting
 

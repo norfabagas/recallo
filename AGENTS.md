@@ -18,7 +18,7 @@ public/            # everything that is deployed
   index.html       # language chooser (Netlify redirects "/" by browser language)
   id/, en/         # per-language quiz shell (index.html) and About page (about.html)
   js/app.js        # UI flow and rendering (DOM only, no scoring rules, no copy)
-  js/ui/           # dom.js (h/s helpers), widgets.js (interactive controls)
+  js/ui/           # dom.js (h/s helpers), widgets.js (interactive controls), speech.js (on-device read-aloud)
   js/scoring.js    # pure scoring rules (authoritative, language-independent)
   js/generate.js   # random session planning and task generation
   js/i18n/         # id.js, en.js (all copy, question bank, words, currency); index.js (getLocale, personalize)

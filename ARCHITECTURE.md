@@ -26,23 +26,29 @@ Browser ── GET static files ──> Netlify CDN (public/, headers from netli
 
 1. `planSession()` picks 1 questionnaire item per domain (6 of 30) and 2 optional tasks from 2 different
    groups: attention (`serial`), working memory (`months` | `days`), visuospatial (`clock`), executive (`shop`).
-2. `buildSteps()` turns the plan into screens: intro → 6 questions → instructions → words → orientation →
-   optional task screens (clock and shop have 2 items each) → recall → result (~12 screens).
+2. `buildSteps()` turns the plan into screens: intro → 6 questions → instructions → words → date → time →
+   optional task screens (clock and shop have 2 items each) → recall → result (~13 screens).
 3. `scoreSession()` computes per-domain errors, total, and level.
 
 ## Interaction
 
-`js/ui/widgets.js` holds the controls (answer tiles, word cards with optional browser speech, number
+`js/ui/widgets.js` holds the controls (answer tiles, word cards, number
 pad, ordered tiles, money builder, settable clock); `js/ui/dom.js` the DOM helpers. Controls mutate the
-session state and never reveal correctness during the quiz, to avoid biasing results. Read-aloud uses the
-browser's `speechSynthesis`, only when a word card is tapped.
+session state and never reveal correctness during the quiz, to avoid biasing results. Controls update in
+place so keyboard and screen reader focus is kept. `js/ui/speech.js` reads a screen aloud on request, using
+only voices the browser reports as on-device (`localService`); without one the button stays hidden.
+
+Safeguards in `app.js`: pointer clicks within 400 ms of a screen change are ignored (double tap / tremor);
+Next warns once about blanks; one history entry keeps the device Back button inside the quiz (previous
+question in part 1, confirmation in part 2); `beforeunload` warns after the intro, result included.
+The time question uses tiles because phone time pickers open on the current time and reveal the answer.
 
 ## Scoring model (heuristic, not validated)
 
 | Domain | Rule | Max |
 |---|---|---|
-| Orientation (always) | year 4, month 3, weekday 1, time >60 min off 2 | 10 |
-| Delayed recall (always) | 2 per missed word (1-letter typo tolerated for words ≥5 letters) | 6 |
+| Orientation (always) | year 4, month 3, weekday 1, time >60 min off 2 (hour + part of day, `guessHour()`) | 10 |
+| Delayed recall (always) | 2 per missed word (1-letter typo tolerated for words ≥4 letters, English plurals accepted; pool words differ by ≥2 letters) | 6 |
 | Serial 7s | 1 per wrong step of 4, judged against previous answer | 4 |
 | Months/days backward | 1 per wrong item of 4 | 4 |
 | Clock setting (minute exact; hour hand from numeral to true position ±12°) | 2 per wrong clock of 2 | 4 |
