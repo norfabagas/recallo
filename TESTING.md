@@ -15,14 +15,14 @@ If Playwright is installed globally, run E2E with `NODE_PATH=$(npm root -g)`.
 **Unit (`tests/unit/`)**
 - Scoring: orientation (blank ≠ index 0, time wrap at midnight, partial year), serial 7s (slip counted once,
   garbage input), backward sequences for months and weekdays, recall typo tolerance and duplicates,
-  clock/shop per-item scoring, band boundaries, questionnaire cap, perfect and empty
+  clock-setting tolerance, shop totals, band boundaries, questionnaire cap, perfect and empty
   sessions for several task pairs, unknown task rejection.
 - Generation (seeded PRNG): one item per domain, two tasks from different groups, every bank item and
-  task reachable, valid shop tasks for both currencies, unique clock options with exactly one correct.
+  task reachable, valid shop tasks for both currencies, every clock time reachable.
 - i18n and pages: both locales have identical structure; per locale 6×5 unique bank items, no unfilled
   tokens, word pool unique and free of month/day names, valid money settings; carer wording third person
   and self wording first person; `<html lang>`, language switch and anchors on all four pages; identical
-  15-item reference lists; every citation number exists. Money parsing for rupiah and dollars.
+  15-item reference lists; every citation number exists. Change can be built from each currency's notes and coins.
 
 **E2E (`tests/e2e/smoke.mjs`)** — served with the production CSP, run for **both** `id` and `en`
 (labels come from the locale files):

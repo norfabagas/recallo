@@ -19,7 +19,7 @@ Browser ── GET static files ──> Netlify CDN (public/, headers from netli
 - Locales share one shape: calendar names, 48-word pool, 6×5 questionnaire bank with subject tokens
   (`{S}`, `{nya}` / `{S}`, `{S_lower}`, `{poss}`, `{Poss}`), currency settings, levels, UI strings.
 - Shopping task currency: IDR (no decimals, Rp50.000/Rp100.000 notes) and USD (cents, $20/$50 bills).
-  Amounts are stored in minor units; `parseMoney` handles both formats.
+  Amounts are stored in minor units; the user taps the locale's notes and coins (`money.pieces`).
 - Switching language starts a new session (state is per page and not stored).
 
 ## Session flow
@@ -30,6 +30,13 @@ Browser ── GET static files ──> Netlify CDN (public/, headers from netli
    optional task screens (clock and shop have 2 items each) → recall → result (~12 screens).
 3. `scoreSession()` computes per-domain errors, total, and level.
 
+## Interaction
+
+`js/ui/widgets.js` holds the controls (answer tiles, word cards with optional browser speech, number
+pad, ordered tiles, money builder, settable clock); `js/ui/dom.js` the DOM helpers. Controls mutate the
+session state and never reveal correctness during the quiz, to avoid biasing results. Read-aloud uses the
+browser's `speechSynthesis`, only when a word card is tapped.
+
 ## Scoring model (heuristic, not validated)
 
 | Domain | Rule | Max |
@@ -38,8 +45,8 @@ Browser ── GET static files ──> Netlify CDN (public/, headers from netli
 | Delayed recall (always) | 2 per missed word (1-letter typo tolerated for words ≥5 letters) | 6 |
 | Serial 7s | 1 per wrong step of 4, judged against previous answer | 4 |
 | Months/days backward | 1 per wrong item of 4 | 4 |
-| Clock reading | 2 per wrong clock of 2 | 4 |
-| Change calculation | 2 per wrong answer of 2 (exact amount in the locale's currency) | 4 |
+| Clock setting (minute exact; hour hand from numeral to true position ±12°) | 2 per wrong clock of 2 | 4 |
+| Change (notes and coins) | 2 per total that is not exact, of 2 | 4 |
 
 Total max = 10 + 6 + 2 × 4 = 24. Bands: 0–4 → 0, 5–8 → 1, 9–13 → 2, ≥14 → 3.
 Questionnaire "yes" count (0–6): 0–1 → 0, 2–3 → 1, ≥4 → 2. Level = max of both bands.

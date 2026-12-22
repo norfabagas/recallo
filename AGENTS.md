@@ -18,6 +18,7 @@ public/            # everything that is deployed
   index.html       # language chooser (Netlify redirects "/" by browser language)
   id/, en/         # per-language quiz shell (index.html) and About page (about.html)
   js/app.js        # UI flow and rendering (DOM only, no scoring rules, no copy)
+  js/ui/           # dom.js (h/s helpers), widgets.js (interactive controls)
   js/scoring.js    # pure scoring rules (authoritative, language-independent)
   js/generate.js   # random session planning and task generation
   js/i18n/         # id.js, en.js (all copy, question bank, words, currency); index.js (getLocale, personalize)
@@ -40,7 +41,7 @@ netlify.toml       # publish dir and security headers (CSP)
 - Inspect the existing module before adding code; extend `i18n/*.js`/`scoring.js` rather than adding new ones.
 - Never hard-code user-facing text in `app.js`; add it to both locale files (`tests/unit/i18n.test.mjs` checks parity).
 - Keep `scoring.js` and `generate.js` free of DOM access so they stay testable in Node.
-- Never use `innerHTML` or inline scripts/styles; the CSP blocks them. Build DOM with `h()` in `app.js`.
+- Never use `innerHTML` or inline scripts/styles; the CSP blocks them. Build DOM with `h()` from `js/ui/dom.js`.
 - Do not add dependencies, trackers, analytics, external fonts or CDNs.
 - Every bibliography entry must be a peer-reviewed journal article indexed in Scopus, cited
   with verifiable DOI/PubMed link. Do not invent citations, DOIs or study figures.

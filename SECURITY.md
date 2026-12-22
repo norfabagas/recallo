@@ -28,6 +28,8 @@ or state-changing endpoint. DoS protection is provided by Netlify's CDN.
 
 ## Accepted risks
 
+- Word read-aloud uses the browser's `speechSynthesis`; some browsers synthesize online, which would send the
+  tapped practice word (no user data) to the browser vendor. CSP cannot control this.
 - Users can manipulate their own result in devtools; it affects only their own screen.
 - Device clock errors cause incorrect orientation scoring (disclosed on About page).
 - Heuristic thresholds have no clinical validation (disclosed in UI and About page).

@@ -31,8 +31,11 @@ Type scale 1.25 on an 18px base: 18 / 22.5 / 28 / ~40px. Line length ≤ 38rem. 
 
 - Header: brand, Quiz, About, and a compact language switch ("ID"/"EN", full name as accessible label) that links to the same page in the other language.
 - One question or task per screen; progress label states position ("Bagian 2: tugas 3 dari 5").
-- Choices are large radio "cards" (≥52px tall). Buttons ≥48px. Primary action right, Back left.
-- Result: 4-step scale (0–3) with current level filled; then advice, score breakdown, answer key.
+- Choices are large tappable "cards" (answer buttons; radios on the intro), tiles and keys ≥48px. Buttons ≥48px. Primary action right, Back left.
+- Result: 4-step scale (0–3) with current level filled; tapping any step explains it; then advice, score breakdown, answer key.
+- Interaction: tap-first controls (answers advance on tap, Back to correct), flip cards, number pad, ordered
+  tiles, notes-and-coins tray, draggable clock hands with button alternatives. No right/wrong feedback
+  before the result. Motion only confirms an action and is disabled under `prefers-reduced-motion`.
 - No eyebrow labels, no all-caps, no decorative motion, no stripe-bordered cards.
 
 ## States
