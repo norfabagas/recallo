@@ -63,6 +63,9 @@ for (const L of [id, en]) {
       assert.ok(n >= 2 * m.minPrice);
     });
     assert.equal(m.minPrice % m.step, 0);
+    // Every possible change (a multiple of step) can be built from the pieces.
+    assert.ok(m.pieces.includes(m.step));
+    m.pieces.forEach((p) => assert.equal(p % m.step, 0));
   });
 }
 

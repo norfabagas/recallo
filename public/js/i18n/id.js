@@ -21,7 +21,7 @@ export default {
   ],
 
   // Shopping task. Amounts are in minor units of the currency (rupiah has none).
-  money: { currency: 'IDR', fractionDigits: 0, notes: [50000, 100000], step: 500, minPrice: 6000 },
+  money: { currency: 'IDR', fractionDigits: 0, notes: [50000, 100000], step: 500, minPrice: 6000, pieces: [50000, 20000, 10000, 5000, 2000, 1000, 500] },
   goods: ['beras', 'minyak goreng', 'gula pasir', 'telur', 'sabun cuci', 'buah-buahan', 'sayuran', 'obat batuk', 'roti', 'kopi', 'teh', 'ikan'],
 
   // 6 symptom domains x 5 items. Tokens are filled by personalize() from `subjects`.
@@ -80,7 +80,7 @@ export default {
     serial: 'Atensi (hitung mundur 7)',
     months: 'Memori kerja (bulan mundur)',
     days: 'Memori kerja (hari mundur)',
-    clock: 'Visuospasial (membaca jam)',
+    clock: 'Visuospasial (mengatur jam)',
     shop: 'Fungsi eksekutif (uang kembalian)',
   },
 
@@ -127,10 +127,8 @@ export default {
   ],
 
   ui: {
-    selectPlaceholder: 'Pilih…',
     next: 'Lanjut',
     back: 'Kembali',
-    errPick: 'Pilih salah satu jawaban.',
     part1: (i, n) => `Bagian 1: pertanyaan ${i} dari ${n}`,
     part2Intro: 'Bagian 2: petunjuk',
     part2Task: (i, n, sub, subN) => `Bagian 2: tugas ${i} dari ${n}${subN > 1 ? ` (soal ${sub} dari ${subN})` : ''}`,
@@ -165,7 +163,9 @@ export default {
     tasksReady: 'Saya siap',
 
     wordsTitle: 'Ingat tiga kata ini',
-    wordsText: 'Bacalah dengan suara keras dan ingat baik-baik. Anda akan diminta menyebutkannya lagi di akhir kuis.',
+    wordsText: 'Ketuk setiap kartu, baca kata dengan suara keras, lalu ingat baik-baik. Anda akan diminta menyebutkannya lagi di akhir kuis.',
+    cardClosed: (i) => `Ketuk untuk membuka kata ke-${i}`,
+    errCards: 'Buka ketiga kartu terlebih dahulu.',
     wordsDone: 'Sudah saya ingat',
 
     orientTitle: 'Hari ini',
@@ -178,25 +178,37 @@ export default {
     orientTimeHint: 'Tebak saja; selisih sampai satu jam masih dianggap tepat.',
 
     serialTitle: (start) => `Kurangi ${start} dengan 7, lalu terus kurangi 7`,
-    serialText: (start, n) => `Mulai dari ${start}. Kurangi 7 dan tulis hasilnya, lalu kurangi 7 lagi dari hasil itu, sampai ${n} kali. Hitung di kepala, tanpa kalkulator atau kertas.`,
+    serialText: (start, n) => `Mulai dari ${start}. Kurangi 7 dan tulis hasilnya, lalu kurangi 7 lagi dari hasil itu, sampai ${n} kali. Ketik dengan tombol angka di bawah. Hitung di kepala, tanpa kalkulator atau kertas.`,
     serialLabel: (i) => `Hasil ke-${i}`,
 
     backwardTitle: (kind, from) => `Sebutkan nama ${kind === 'months' ? 'bulan' : 'hari'} mundur, mulai sebelum ${from}`,
     backwardText: (kind, from) => {
       const unit = kind === 'months' ? 'bulan' : 'hari';
-      return `Mulailah dari ${unit} sebelum ${from}, lalu terus mundur. Pilih satu ${unit} di setiap kotak.`;
+      return `Mulailah dari ${unit} sebelum ${from}, lalu terus mundur. Ketuk nama ${unit} secara berurutan. Ketuk kotak yang terisi untuk menghapusnya.`;
     },
     backwardLabel: (kind, i) => `${kind === 'months' ? 'Bulan' : 'Hari'} ke-${i}`,
 
-    clockTitle: 'Baca jam berikut',
-    clockHint: 'Jarum pendek menunjukkan jam, jarum panjang menunjukkan menit.',
-    clockLegend: 'Pukul berapa yang ditunjukkan jam ini?',
-    clockAria: 'Gambar jam analog',
+    padDelete: 'Hapus angka',
+    padNext: 'Kotak berikutnya',
+    slotRemove: (slot, name) => `Hapus ${name} dari ${slot}`,
 
-    shopTitle: 'Hitung uang kembalian',
-    shopLead: (item, price, paid) => `Anda membeli ${item} seharga ${price} dan membayar dengan selembar uang ${paid}.`,
-    shopLabel: 'Berapa uang kembalian yang seharusnya Anda terima?',
-    shopHint: 'Tulis angkanya saja, misalnya 25500.',
+    clockTitle: (time) => `Atur jarum jam ke pukul ${time}`,
+    clockHint: 'Pilih jarum pendek (jam) atau jarum panjang (menit), lalu ketuk atau geser pada jam. Tombol panah juga bisa memutar jarum.',
+    hourHand: 'Jarum pendek',
+    minuteHand: 'Jarum panjang',
+    turnBack: 'Putar jarum mundur',
+    turnForward: 'Putar jarum maju',
+    clockAria: 'Jam analog yang jarumnya dapat diatur',
+    clockStatus: (hour, minute) => `Jarum pendek di ${hour || 12}, jarum panjang di menit ${minute}`,
+
+    shopTitle: 'Berikan uang kembalian',
+    shopLead: (item, price, paid) => `Seorang pembeli membeli ${item} seharga ${price} dan membayar dengan ${paid}.`,
+    shopText: 'Anda kasirnya. Ketuk lembaran dan koin di bawah sampai jumlahnya sama dengan kembalian.',
+    trayLabel: 'Uang yang akan diberikan',
+    trayEmpty: 'Belum ada uang dipilih.',
+    trayRemove: (amount) => `Kembalikan ${amount}`,
+    total: (amount) => `Jumlah kembalian: ${amount}`,
+    clear: 'Kosongkan',
 
     recallTitle: 'Tiga kata tadi',
     recallText: 'Tuliskan tiga kata yang Anda ingat di awal soal ringan. Urutannya tidak penting, dan salah ketik kecil tidak apa-apa.',
@@ -205,6 +217,8 @@ export default {
 
     resultTitle: (level, title) => `Tingkat ${level}: ${title}`,
     scaleAria: 'Skala tingkat 0 sampai 3',
+    scaleHint: 'Ketuk sebuah tingkat untuk membaca artinya.',
+    levelPeek: (i, title) => `Arti tingkat ${i}: ${title}`,
     adviceTitle: 'Yang sebaiknya dilakukan',
     scoresTitle: 'Rincian skor',
     taskErrors: 'Kesalahan soal ringan',

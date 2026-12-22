@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   COGNITIVE_MAX, DOMAIN_MAX, OPTIONAL_TASK_MAX, backwardErrors, backwardSequence, changesBand, changesScore,
-  clockErrors, cognitiveBand, minutesApart, orientationErrors, overallLevel, parseMoney, parseTime,
+  clockErrors, cognitiveBand, minutesApart, orientationErrors, overallLevel, isClockCorrect, parseTime,
   recallErrors, recalledCount, scoreSession, serialErrors, shopErrors, wordMatches,
 } from '../../public/js/scoring.js';
 
@@ -71,28 +71,22 @@ test('word recall: each answer counts once, order ignored', () => {
   assert.equal(recallErrors(['apel', 'kursi', 'sungai'], ['KURSI', 'sunggai', 'apel']), 0);
 });
 
-test('money parsing: rupiah (no decimals) and dollars (cents)', () => {
-  assert.equal(parseMoney('Rp 25.500', 0), 25500);
-  assert.equal(parseMoney('25,500', 0), 25500);
-  assert.equal(parseMoney('', 0), null);
-  assert.equal(parseMoney('6.5', 2), 650);
-  assert.equal(parseMoney('$6.50', 2), 650);
-  assert.equal(parseMoney('6,50', 2), 650);
-  assert.equal(parseMoney('7', 2), 700);
-  assert.equal(parseMoney('1,250', 2), 125000);
-  assert.equal(parseMoney('1,250.75', 2), 125075);
-  assert.equal(parseMoney('abc', 2), null);
+test('shopping: only the exact total counts, nothing picked is wrong', () => {
+  assert.equal(shopErrors([{ expected: 25500, given: 25500 }, { expected: 650, given: 650 }]), 0);
+  assert.equal(shopErrors([{ expected: 25500, given: 25000 }, { expected: 650, given: null }]), 4);
 });
 
-test('shopping errors use the locale currency precision', () => {
-  assert.equal(shopErrors([{ expected: 25500, answer: '25.500' }, { expected: 4000, answer: '4000' }], 0), 0);
-  assert.equal(shopErrors([{ expected: 25500, answer: '25000' }, { expected: 4000, answer: '' }], 0), 4);
-  assert.equal(shopErrors([{ expected: 650, answer: '6.50' }, { expected: 1225, answer: '$12.25' }], 2), 0);
-  assert.equal(shopErrors([{ expected: 650, answer: '650' }, { expected: 1225, answer: '12.52' }], 2), 4);
-});
-
-test('clock errors per item', () => {
-  assert.equal(clockErrors([{ correctId: 'a', chosenId: 'a' }, { correctId: 'b', chosenId: 'c' }]), 2);
+test('clock setting: exact minute; hour hand from the numeral to its true position', () => {
+  const at = (setHourDeg, setMinute, hour = 3, minute = 45) => isClockCorrect({ hour, minute, setHourDeg, setMinute });
+  assert.ok(at(90, 45), 'pointing at 3');
+  assert.ok(at(115, 45), 'true position near 4');
+  assert.ok(!at(150, 45), 'pointing at 5');
+  assert.ok(!at(60, 45), 'pointing at 2');
+  assert.ok(!at(90, 40), 'wrong minute');
+  assert.ok(!at(null, null), 'untouched');
+  assert.ok(at(0, 30, 12, 30), '12 wraps');
+  assert.ok(at(355, 30, 12, 30), 'slightly left of 12 wraps');
+  assert.equal(clockErrors([{ hour: 3, minute: 45, setHourDeg: 90, setMinute: 45 }, { hour: 1, minute: 5, setHourDeg: null, setMinute: null }]), 2);
 });
 
 test('changes score ignores "unknown"', () => {
@@ -113,8 +107,8 @@ function perfectState(tasks) {
     orientation: { year: '2026', month: '11', weekday: String(NOW.getDay()), time: '14:30' },
     serial: { start: 95, answers: ['88', '81', '74', '67'] },
     backward: { start: 5, answers: ['4', '3', '2', '1'] },
-    clock: { items: [{ correctId: 'opt0', chosenId: 'opt0' }, { correctId: 'opt2', chosenId: 'opt2' }] },
-    shop: { items: [{ expected: 64500, answer: '64.500' }, { expected: 3000, answer: '3000' }] },
+    clock: { items: [{ hour: 3, minute: 15, setHourDeg: 90, setMinute: 15 }, { hour: 8, minute: 30, setHourDeg: 255, setMinute: 30 }] },
+    shop: { items: [{ expected: 64500, given: 64500 }, { expected: 3000, given: 3000 }] },
     recall: { words: ['gitar', 'jeruk', 'pintu'], answers: ['pintu', 'gitar', 'jeruk'] },
   };
 }
@@ -136,8 +130,8 @@ test('scoreSession: empty session reaches the maximum for any task pair', () => 
     st.orientation = { year: '', month: '', weekday: '', time: '' };
     st.serial.answers = [];
     st.backward.answers = [];
-    st.clock.items.forEach((c) => { c.chosenId = null; });
-    st.shop.items.forEach((c) => { c.answer = ''; });
+    st.clock.items.forEach((c) => { c.setHourDeg = null; c.setMinute = null; });
+    st.shop.items.forEach((c) => { c.given = null; });
     st.recall.answers = [];
     const r = scoreSession(st, NOW);
     assert.equal(r.cognitiveErrors, COGNITIVE_MAX, pair.join());

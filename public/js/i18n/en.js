@@ -22,7 +22,7 @@ export default {
   ],
 
   // Shopping task. Amounts are in minor units (cents).
-  money: { currency: 'USD', fractionDigits: 2, notes: [2000, 5000], step: 50, minPrice: 300 },
+  money: { currency: 'USD', fractionDigits: 2, notes: [2000, 5000], step: 50, minPrice: 300, pieces: [2000, 1000, 500, 100, 50] },
   goods: ['rice', 'cooking oil', 'sugar', 'eggs', 'laundry soap', 'fruit', 'vegetables', 'cough syrup', 'bread', 'coffee', 'tea', 'fish'],
 
   // 6 symptom domains x 5 items. Tokens are filled by personalize() from `subjects`.
@@ -81,7 +81,7 @@ export default {
     serial: 'Attention (counting back by 7)',
     months: 'Working memory (months backwards)',
     days: 'Working memory (days backwards)',
-    clock: 'Visuospatial (reading a clock)',
+    clock: 'Visuospatial (setting a clock)',
     shop: 'Executive function (working out change)',
   },
 
@@ -128,10 +128,8 @@ export default {
   ],
 
   ui: {
-    selectPlaceholder: 'Choose…',
     next: 'Next',
     back: 'Back',
-    errPick: 'Choose one answer.',
     part1: (i, n) => `Part 1: question ${i} of ${n}`,
     part2Intro: 'Part 2: instructions',
     part2Task: (i, n, sub, subN) => `Part 2: task ${i} of ${n}${subN > 1 ? ` (item ${sub} of ${subN})` : ''}`,
@@ -166,7 +164,9 @@ export default {
     tasksReady: 'I’m ready',
 
     wordsTitle: 'Remember these three words',
-    wordsText: 'Read them out loud and remember them well. You will be asked for them again at the end of the quiz.',
+    wordsText: 'Tap each card, read the word out loud, and remember it well. You will be asked for them again at the end of the quiz.',
+    cardClosed: (i) => `Tap to open word ${i}`,
+    errCards: 'Open all three cards first.',
     wordsDone: 'I’ve memorised them',
 
     orientTitle: 'Today',
@@ -179,25 +179,37 @@ export default {
     orientTimeHint: 'Just guess; within one hour counts as correct.',
 
     serialTitle: (start) => `Take 7 away from ${start}, then keep taking away 7`,
-    serialText: (start, n) => `Start at ${start}. Take away 7 and write the result, then take 7 away from that, ${n} times in all. Work it out in your head, without a calculator or paper.`,
+    serialText: (start, n) => `Start at ${start}. Take away 7 and write the result, then take 7 away from that, ${n} times in all. Enter each answer with the number buttons below. Work it out in your head, without a calculator or paper.`,
     serialLabel: (i) => `Answer ${i}`,
 
     backwardTitle: (kind, from) => `Name the ${kind === 'months' ? 'months' : 'days'} backwards, starting before ${from}`,
     backwardText: (kind, from) => {
       const unit = kind === 'months' ? 'month' : 'day';
-      return `Start with the ${unit} before ${from}, then keep going backwards. Choose one ${unit} in each box.`;
+      return `Start with the ${unit} before ${from}, then keep going backwards. Tap the ${unit}s in order. Tap a filled box to clear it.`;
     },
     backwardLabel: (kind, i) => `${kind === 'months' ? 'Month' : 'Day'} ${i}`,
 
-    clockTitle: 'Read this clock',
-    clockHint: 'The short hand shows the hour; the long hand shows the minutes.',
-    clockLegend: 'What time does this clock show?',
-    clockAria: 'Analogue clock',
+    padDelete: 'Delete digit',
+    padNext: 'Next box',
+    slotRemove: (slot, name) => `Remove ${name} from ${slot}`,
 
-    shopTitle: 'Work out the change',
-    shopLead: (item, price, paid) => `You buy ${item} for ${price} and pay with a single ${paid} bill.`,
-    shopLabel: 'How much change should you get?',
-    shopHint: 'Type the amount, for example 6.50.',
+    clockTitle: (time) => `Set the clock to ${time}`,
+    clockHint: 'Choose the short hand (hour) or long hand (minutes), then tap or drag on the clock. The arrow buttons also turn the hand.',
+    hourHand: 'Short hand',
+    minuteHand: 'Long hand',
+    turnBack: 'Turn the hand back',
+    turnForward: 'Turn the hand forward',
+    clockAria: 'Analogue clock with adjustable hands',
+    clockStatus: (hour, minute) => `Short hand at ${hour || 12}, long hand at ${minute} minutes`,
+
+    shopTitle: 'Give the change',
+    shopLead: (item, price, paid) => `A customer buys ${item} for ${price} and pays with ${paid}.`,
+    shopText: 'You are the cashier. Tap the bills and coins below until they add up to the change.',
+    trayLabel: 'Money to hand over',
+    trayEmpty: 'No money picked yet.',
+    trayRemove: (amount) => `Take back ${amount}`,
+    total: (amount) => `Change so far: ${amount}`,
+    clear: 'Clear',
 
     recallTitle: 'The three words',
     recallText: 'Write the three words you were asked to remember at the start of the tasks. The order does not matter, and small typos are fine.',
@@ -206,6 +218,8 @@ export default {
 
     resultTitle: (level, title) => `Level ${level}: ${title}`,
     scaleAria: 'Scale from level 0 to 3',
+    scaleHint: 'Tap a level to read what it means.',
+    levelPeek: (i, title) => `What level ${i} means: ${title}`,
     adviceTitle: 'What to do next',
     scoresTitle: 'Score details',
     taskErrors: 'Task errors',

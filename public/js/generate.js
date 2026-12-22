@@ -62,45 +62,9 @@ export function shopTask(rng, goods, money) {
   return { item: goods[randInt(rng, 0, goods.length - 1)], price, paid, expected: paid - price };
 }
 
-const fmt = (h, m) => `${h}:${String(m).padStart(2, '0')}`;
-
-/**
- * Clock-reading task: one correct time plus three distractors built from typical
- * reading errors (hands swapped, hour off by one, minutes off by a quarter).
- * Times are 12-hour; minutes are multiples of 5.
- */
+/** Clock-setting task: a 12-hour time whose minute is a non-zero multiple of 5. */
 export function clockTask(rng) {
-  let hour;
-  let minute;
-  let swapped;
-  // Avoid times where swapping the hands gives the same reading.
-  do {
-    hour = randInt(rng, 1, 12);
-    minute = randInt(rng, 1, 11) * 5;
-    swapped = { h: minute / 5, m: (hour % 12) * 5 };
-  } while (swapped.h === hour && swapped.m === minute);
-
-  const candidates = [
-    { h: swapped.h, m: swapped.m },
-    { h: (hour % 12) + 1, m: minute },
-    { h: ((hour + 10) % 12) + 1, m: minute },
-    { h: hour, m: (minute + 15) % 60 },
-    { h: hour, m: (minute + 45) % 60 },
-  ];
-  const correctLabel = fmt(hour, minute);
-  const seen = new Set([correctLabel]);
-  const distractors = [];
-  for (const c of shuffle(candidates, rng)) {
-    const label = fmt(c.h, c.m);
-    if (!seen.has(label)) {
-      seen.add(label);
-      distractors.push(label);
-    }
-    if (distractors.length === 3) break;
-  }
-  const options = shuffle([correctLabel, ...distractors], rng).map((label, i) => ({ id: `opt${i}`, label }));
-  const correctId = options.find((o) => o.label === correctLabel).id;
-  return { hour, minute, options, correctId };
+  return { hour: randInt(rng, 1, 12), minute: randInt(rng, 1, 11) * 5 };
 }
 
 /** Hand angles in degrees, clockwise from 12. */

@@ -1,5 +1,7 @@
 import { getLocale, personalize } from './i18n/index.js';
-import { clockTask, cycleStart, handAngles, pickWords, planSession, serialStart, shopTask } from './generate.js';
+import { clockTask, cycleStart, pickWords, planSession, serialStart, shopTask, shuffle } from './generate.js';
+import { h } from './ui/dom.js';
+import { choiceGrid, clockSetter, moneyBuilder, numberPad, sequenceTiles, wordCards } from './ui/widgets.js';
 import {
   BACKWARD_STEPS, CLOCK_ITEMS, COGNITIVE_MAX, DOMAIN_MAX, RECALL_WORDS, SERIAL_STEPS, SHOP_ITEMS,
   backwardSequence, scoreSession,
@@ -16,30 +18,6 @@ const money = new Intl.NumberFormat(L.numberLocale, {
 });
 const formatMoney = (minor) => money.format(minor / 10 ** L.money.fractionDigits);
 
-// ---------- tiny DOM helper (no innerHTML, so no injection surface) ----------
-function h(tag, attrs = {}, ...children) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v === false || v == null) continue;
-    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (k === 'class') el.className = v;
-    else el.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of children.flat(Infinity)) {
-    if (c == null || c === false) continue;
-    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
-  }
-  return el;
-}
-
-const svgNS = 'http://www.w3.org/2000/svg';
-function s(tag, attrs = {}, ...children) {
-  const el = document.createElementNS(svgNS, tag);
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-  for (const c of children) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
-  return el;
-}
-
 /** [before, linkText, after] copy with an inline link. */
 const withLink = ([before, text, after], href) => [before, h('a', { href }, text), after];
 
@@ -52,7 +30,7 @@ function distinctClocks(n) {
   const items = [];
   while (items.length < n) {
     const c = clockTask(rng);
-    if (!items.some((x) => x.hour === c.hour && x.minute === c.minute)) items.push({ ...c, chosenId: null });
+    if (!items.some((x) => x.hour === c.hour && x.minute === c.minute)) items.push({ ...c, setHourDeg: 0, setMinute: 0 });
   }
   return items;
 }
@@ -64,20 +42,19 @@ function newSession() {
     plan,
     tasks: plan.tasks,
     changes: Array(plan.changeItems.length).fill(null),
-    recall: { words: pickWords(L.words, RECALL_WORDS, rng), answers: [] },
+    recall: { words: pickWords(L.words, RECALL_WORDS, rng), revealed: [], answers: [] },
     orientation: { year: '', month: '', weekday: '', time: '' },
     orientationAt: null,
   };
   for (const t of plan.tasks) {
-    if (t === 'serial') st.serial = { start: serialStart(rng), answers: [] };
-    if (t === 'months') st.backward = { kind: 'months', start: cycleStart(rng, 12), answers: [] };
-    if (t === 'days') st.backward = { kind: 'days', start: cycleStart(rng, 7), answers: [] };
+    if (t === 'serial') st.serial = { start: serialStart(rng), answers: Array(SERIAL_STEPS).fill('') };
+    if (t === 'months' || t === 'days') {
+      const cycle = t === 'months' ? 12 : 7;
+      st.backward = { kind: t, start: cycleStart(rng, cycle), order: shuffle(Array.from({ length: cycle }, (_, i) => i), rng), answers: Array(BACKWARD_STEPS).fill(null) };
+    }
     if (t === 'clock') st.clock = { items: distinctClocks(CLOCK_ITEMS) };
     if (t === 'shop') {
-      st.shop = {
-        fractionDigits: L.money.fractionDigits,
-        items: Array.from({ length: SHOP_ITEMS }, () => ({ ...shopTask(rng, L.goods, L.money), answer: '' })),
-      };
+      st.shop = { items: Array.from({ length: SHOP_ITEMS }, () => ({ ...shopTask(rng, L.goods, L.money), picked: [], given: null })) };
     }
   }
   return st;
@@ -157,15 +134,6 @@ function field(labelText, control, hint) {
   );
 }
 
-function select(id, options, value) {
-  const el = h('select', { id, name: id },
-    h('option', { value: '' }, T.selectPlaceholder),
-    options.map((label, i) => h('option', { value: String(i) }, label)),
-  );
-  el.value = value === '' || value == null ? '' : String(value);
-  return el;
-}
-
 function radios(name, options, checkedValue) {
   return options.map(([value, label]) =>
     h('label', { class: 'choice', for: `${name}-${value}` },
@@ -218,23 +186,19 @@ function introScreen() {
 
 function changeScreen(i) {
   const { domain, index } = state.plan.changeItems[i];
-  const err = errorBox();
-  const name = `change-${i}`;
+  const answers = [['yes', T.answerYes], ['no', T.answerNo], ['unknown', T.answerUnknown]];
+  // Tapping an answer records it and moves on; "Back" allows corrections.
   const fs = h('fieldset', { class: 'choices' },
     h('legend', { class: 'question' }, personalize(L.changeBank[domain][index], L, state.mode)),
-    radios(name, [['yes', T.answerYes], ['no', T.answerNo], ['unknown', T.answerUnknown]], state.changes[i]));
-
-  const submit = () => {
-    const picked = fs.querySelector('input:checked');
-    if (!picked) return showError(err, T.errPick);
-    state.changes[i] = picked.value;
-    next();
-  };
+    answers.map(([value, label]) => h('button', {
+      type: 'button', class: 'choice answer', 'aria-pressed': String(state.changes[i] === value),
+      onclick: () => { state.changes[i] = value; next(); },
+    }, label)));
 
   return screen({
     title: state.mode === 'self' ? T.changeTitleSelf : T.changeTitleOther,
-    body: [i === 0 ? h('p', { class: 'hint' }, T.changeHint) : null, fs, err],
-    actions: [button(T.back, () => go(stepIndex - 1), 'secondary'), button(T.next, submit)],
+    body: [i === 0 ? h('p', { class: 'hint' }, T.changeHint) : null, fs],
+    actions: [button(T.back, () => go(stepIndex - 1), 'secondary')],
   });
 }
 
@@ -250,130 +214,86 @@ function tasksIntroScreen() {
 }
 
 function wordsScreen() {
+  const err = errorBox();
+  const { words, revealed } = state.recall;
+  const done = () => {
+    if (words.some((_, i) => !revealed[i])) return showError(err, T.errCards);
+    window.speechSynthesis?.cancel();
+    next();
+  };
   return screen({
     title: T.wordsTitle,
-    body: [
-      h('p', {}, T.wordsText),
-      h('ul', { class: 'words' }, state.recall.words.map((w) => h('li', {}, w))),
-    ],
-    actions: [button(T.wordsDone, next)],
+    body: [h('p', {}, T.wordsText), h('div', { onclick: () => { err.hidden = true; } }, wordCards({ words, revealed, lang: L.numberLocale, t: T })), err],
+    actions: [button(T.wordsDone, done)],
   });
 }
 
 function orientationScreen() {
   const o = state.orientation;
-  const year = h('input', { id: 'year', type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: '4', value: o.year, 'aria-describedby': 'year-hint' });
-  const month = select('month', L.months, o.month);
-  const weekday = select('weekday', L.weekdays, o.weekday);
-  const time = h('input', { id: 'time', type: 'time', value: o.time, 'aria-describedby': 'time-hint' });
-
-  const submit = () => {
-    state.orientation = { year: year.value.trim(), month: month.value, weekday: weekday.value, time: time.value };
-    state.orientationAt = new Date();
-    next();
-  };
+  const year = h('input', { id: 'year', type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: '4', value: o.year,
+    'aria-describedby': 'year-hint', oninput: (e) => { o.year = e.target.value.trim(); } });
+  const time = h('input', { id: 'time', type: 'time', value: o.time, 'aria-describedby': 'time-hint',
+    oninput: (e) => { o.time = e.target.value; } });
+  const grid = (key, legend, names, className) => choiceGrid({
+    legend, className, value: o[key], options: names.map((n, i) => [String(i), n]), onPick: (v) => { o[key] = v; },
+  });
 
   return screen({
     title: T.orientTitle,
     body: [
       h('p', {}, T.orientText),
       field(T.orientYear, year, T.orientYearHint),
-      field(T.orientMonth, month),
-      field(T.orientWeekday, weekday),
+      grid('month', T.orientMonth, L.months, 'cols-3'),
+      grid('weekday', T.orientWeekday, L.weekdays, 'cols-3'),
       field(T.orientTime, time, T.orientTimeHint),
     ],
-    actions: [button(T.next, submit)],
+    actions: [button(T.next, () => { state.orientationAt = new Date(); next(); })],
   });
 }
 
 function serialScreen() {
-  const { start } = state.serial;
-  const inputs = Array.from({ length: SERIAL_STEPS }, (_, i) =>
-    h('input', { id: `serial-${i}`, type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: '3',
-      value: state.serial.answers[i] ?? '' }));
-
+  const { start, answers } = state.serial;
   return screen({
     title: T.serialTitle(start),
-    body: [
-      h('p', {}, T.serialText(start, SERIAL_STEPS)),
-      h('div', { class: 'grid-inputs' }, inputs.map((el, i) => field(T.serialLabel(i + 1), el))),
-    ],
-    actions: [button(T.next, () => { state.serial.answers = inputs.map((el) => el.value.trim()); next(); })],
+    body: [h('p', {}, T.serialText(start, SERIAL_STEPS)), numberPad({ values: answers, labelFor: T.serialLabel, t: T })],
+    actions: [button(T.next, next)],
   });
 }
 
 function backwardScreen() {
   const b = state.backward;
   const names = b.kind === 'months' ? L.months : L.weekdays;
-  const selects = Array.from({ length: BACKWARD_STEPS }, (_, i) => select(`back-${i}`, names, b.answers[i] ?? ''));
-
   return screen({
     title: T.backwardTitle(b.kind, names[b.start]),
     body: [
       h('p', {}, T.backwardText(b.kind, names[b.start])),
-      h('div', { class: 'grid-inputs' }, selects.map((el, i) => field(T.backwardLabel(b.kind, i + 1), el))),
+      sequenceTiles({ names, order: b.order, answers: b.answers, steps: BACKWARD_STEPS, labelFor: (i) => T.backwardLabel(b.kind, i), t: T }),
     ],
-    actions: [button(T.next, () => { b.answers = selects.map((el) => el.value); next(); })],
+    actions: [button(T.next, next)],
   });
 }
 
-function clockFace(hour, minute) {
-  const a = handAngles(hour, minute);
-  const marks = [];
-  for (let i = 1; i <= 12; i++) {
-    const ang = (i * 30 - 90) * (Math.PI / 180);
-    marks.push(s('text', { x: (100 + 72 * Math.cos(ang)).toFixed(1), y: (100 + 72 * Math.sin(ang) + 6).toFixed(1),
-      'text-anchor': 'middle', class: 'clock-num' }, String(i)));
-  }
-  for (let i = 0; i < 60; i++) {
-    const ang = (i * 6) * (Math.PI / 180);
-    const r1 = i % 5 === 0 ? 86 : 90;
-    marks.push(s('line', { x1: (100 + r1 * Math.sin(ang)).toFixed(1), y1: (100 - r1 * Math.cos(ang)).toFixed(1),
-      x2: (100 + 94 * Math.sin(ang)).toFixed(1), y2: (100 - 94 * Math.cos(ang)).toFixed(1),
-      class: i % 5 === 0 ? 'clock-tick major' : 'clock-tick' }));
-  }
-  return s('svg', { viewBox: '0 0 200 200', class: 'clock', role: 'img', 'aria-label': T.clockAria },
-    s('circle', { cx: '100', cy: '100', r: '97', class: 'clock-face' }),
-    ...marks,
-    s('line', { x1: '100', y1: '100', x2: '100', y2: '52', class: 'clock-hour', transform: `rotate(${a.hour} 100 100)` }),
-    s('line', { x1: '100', y1: '100', x2: '100', y2: '24', class: 'clock-minute', transform: `rotate(${a.minute} 100 100)` }),
-    s('circle', { cx: '100', cy: '100', r: '4', class: 'clock-pin' }),
-  );
-}
+const clockLabel = ({ hour, minute }) => `${hour}:${String(minute).padStart(2, '0')}`;
 
 function clockScreen(i) {
   const c = state.clock.items[i];
-  const err = errorBox();
-  const fs = h('fieldset', { class: 'choices two-col' },
-    h('legend', {}, T.clockLegend),
-    radios(`clock${i}`, c.options.map((o) => [o.id, o.label]), c.chosenId));
-
-  const submit = () => {
-    const picked = fs.querySelector('input:checked');
-    if (!picked) return showError(err, T.errPick);
-    c.chosenId = picked.value;
-    next();
-  };
-
   return screen({
-    title: T.clockTitle,
-    body: [i === 0 ? h('p', {}, T.clockHint) : null, clockFace(c.hour, c.minute), fs, err],
-    actions: [button(T.next, submit)],
+    title: T.clockTitle(clockLabel(c)),
+    body: [h('p', {}, T.clockHint), clockSetter({ item: c, t: T })],
+    actions: [button(T.next, next)],
   });
 }
 
 function shopScreen(i) {
   const c = state.shop.items[i];
-  const input = h('input', { id: `shop-${i}`, type: 'text', inputmode: 'decimal', autocomplete: 'off', value: c.answer,
-    'aria-describedby': `shop-${i}-hint` });
-
   return screen({
     title: T.shopTitle,
     body: [
       h('p', { class: 'lead' }, T.shopLead(c.item, formatMoney(c.price), formatMoney(c.paid))),
-      field(T.shopLabel, input, T.shopHint),
+      h('p', {}, T.shopText),
+      moneyBuilder({ item: c, pieces: L.money.pieces, format: formatMoney, t: T }),
     ],
-    actions: [button(T.next, () => { c.answer = input.value.trim(); next(); })],
+    actions: [button(T.next, next)],
   });
 }
 
@@ -400,7 +320,7 @@ function answerKey() {
     items.push(T.keyBackward(kind, backwardSequence(start, names.length).map((x) => names[x]).join(', ')));
   }
   if (state.clock) {
-    items.push(T.keyClock(state.clock.items.map((c) => c.options.find((o) => o.id === c.correctId).label).join(T.keyJoin)));
+    items.push(T.keyClock(state.clock.items.map(clockLabel).join(T.keyJoin)));
   }
   if (state.shop) items.push(T.keyShop(state.shop.items.map((c) => formatMoney(c.expected)).join(T.keyJoin)));
   items.push(T.keyOrientation);
@@ -425,15 +345,22 @@ function resultScreen() {
     go(0);
   };
 
-  const scale = h('ol', { class: 'scale', 'aria-label': T.scaleAria },
-    L.levels.map((l, i) => h('li', {
-      class: i === r.level ? `scale-step is-current level-${i}` : 'scale-step',
-      'aria-current': i === r.level ? 'step' : false,
-    }, h('span', { class: 'scale-num' }, String(i)), h('span', { class: 'scale-name' }, l.short))));
+  // Tapping a level explains it; the person's own level stays highlighted.
+  const peek = h('p', { class: 'peek', 'aria-live': 'polite' }, T.scaleHint);
+  const scaleButtons = L.levels.map((l, i) => h('button', {
+    type: 'button', class: i === r.level ? `scale-step is-current level-${i}` : 'scale-step',
+    'aria-current': i === r.level ? 'step' : false, 'aria-pressed': 'false',
+    onclick: () => {
+      scaleButtons.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+      peek.replaceChildren(h('strong', {}, T.levelPeek(i, l.title)), ' ', l.summary);
+    },
+  }, h('span', { class: 'scale-num' }, String(i)), h('span', { class: 'scale-name' }, l.short)));
+  const scale = h('div', { class: 'scale', role: 'group', 'aria-label': T.scaleAria }, scaleButtons);
 
   return h('section', { class: 'screen' },
     h('h2', { tabindex: '-1' }, T.resultTitle(r.level, level.title)),
     scale,
+    peek,
     h('p', { class: 'lead' }, level.summary),
     h('h3', {}, T.adviceTitle),
     h('ul', {}, level.advice.map((a) => h('li', {}, a))),

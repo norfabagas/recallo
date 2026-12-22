@@ -149,28 +149,27 @@ export function backwardErrors(start, cycle, answers) {
   return expected.reduce((acc, v, i) => acc + (toIndex(answers[i]) === v ? 0 : 1), 0) * WEIGHTS.perStep;
 }
 
+/** Degrees of leeway around the hour hand's acceptable range. */
+export const HOUR_TOLERANCE_DEG = 12;
+
 /**
- * Parse a typed money amount into minor units, or null.
- * fractionDigits 0 (rupiah): every separator is a thousands separator ("25.500", "Rp25,500").
- * fractionDigits 2 (dollars): a final "." or "," followed by 1–2 digits is the decimal mark
- * ("6.5", "$6.50", "6,50", "1,250.75"); otherwise separators are thousands separators.
+ * A set clock is correct when the minute matches exactly and the hour hand lies anywhere from the
+ * hour numeral to its true in-between position (e.g. 3:45 accepts "3" through "almost 4").
  */
-export function parseMoney(value, fractionDigits = 0) {
-  const raw = String(value ?? '').replace(/[^0-9.,]/g, '');
-  if (!/\d/.test(raw)) return null;
-  if (fractionDigits === 0) return Number(raw.replace(/[.,]/g, ''));
-  const m = /^(.*?)[.,](\d{1,2})$/.exec(raw);
-  const whole = (m ? m[1] : raw).replace(/[.,]/g, '') || '0';
-  const frac = m ? m[2].padEnd(fractionDigits, '0') : '0';
-  return Number(whole) * 10 ** fractionDigits + Number(frac);
+export function isClockCorrect({ hour, minute, setHourDeg, setMinute }) {
+  if (setHourDeg == null || setMinute !== minute) return false;
+  const base = (hour % 12) * 30;
+  const offset = ((setHourDeg - base + 540) % 360) - 180;
+  return offset >= -HOUR_TOLERANCE_DEG && offset <= minute * 0.5 + HOUR_TOLERANCE_DEG;
 }
 
 export function clockErrors(items) {
-  return items.reduce((acc, it) => acc + (it.chosenId === it.correctId ? 0 : WEIGHTS.clockItem), 0);
+  return items.reduce((acc, it) => acc + (isClockCorrect(it) ? 0 : WEIGHTS.clockItem), 0);
 }
 
-export function shopErrors(items, fractionDigits = 0) {
-  return items.reduce((acc, it) => acc + (parseMoney(it.answer, fractionDigits) === it.expected ? 0 : WEIGHTS.shopItem), 0);
+/** `given` is the total of the notes and coins picked, in minor units (null if none). */
+export function shopErrors(items) {
+  return items.reduce((acc, it) => acc + (it.given === it.expected ? 0 : WEIGHTS.shopItem), 0);
 }
 
 export function recallErrors(targets, answers) {
@@ -215,7 +214,7 @@ export function scoreSession(state, now) {
     else if (task === 'months') domains.months = backwardErrors(state.backward.start, 12, state.backward.answers);
     else if (task === 'days') domains.days = backwardErrors(state.backward.start, 7, state.backward.answers);
     else if (task === 'clock') domains.clock = clockErrors(state.clock.items);
-    else if (task === 'shop') domains.shop = shopErrors(state.shop.items, state.shop.fractionDigits ?? 0);
+    else if (task === 'shop') domains.shop = shopErrors(state.shop.items);
     else throw new Error(`Unknown task: ${task}`);
   }
   const cognitiveErrors = Object.values(domains).reduce((a, b) => a + b, 0);

@@ -63,20 +63,16 @@ test('shopTask: price below the note, change and price at least minPrice - step,
   }
 });
 
-test('clockTask: 4 unique options, exactly one correct, valid times', () => {
-  for (let s = 0; s < 1000; s++) {
-    const t = clockTask(seeded(s));
-    assert.equal(t.options.length, 4);
-    assert.equal(new Set(t.options.map((o) => o.label)).size, 4);
-    const correct = t.options.filter((o) => o.id === t.correctId);
-    assert.equal(correct.length, 1);
-    assert.equal(correct[0].label, `${t.hour}:${String(t.minute).padStart(2, '0')}`);
-    for (const o of t.options) {
-      const [h, m] = o.label.split(':').map(Number);
-      assert.ok(h >= 1 && h <= 12, o.label);
-      assert.ok(m >= 0 && m < 60 && m % 5 === 0, o.label);
-    }
+test('clockTask: valid 12-hour times with non-zero 5-minute marks, all reachable', () => {
+  const rng = seeded(11);
+  const seen = new Set();
+  for (let i = 0; i < 4000; i++) {
+    const t = clockTask(rng);
+    assert.ok(t.hour >= 1 && t.hour <= 12);
+    assert.ok(t.minute >= 5 && t.minute <= 55 && t.minute % 5 === 0);
+    seen.add(`${t.hour}:${t.minute}`);
   }
+  assert.equal(seen.size, 132);
 });
 
 test('handAngles', () => {
