@@ -140,7 +140,7 @@ export default {
     leaveConfirm: 'Leave the quiz? All answers will be lost because they are not saved.',
     back: 'Back',
     part1: (i, n) => `Part 1: question ${i} of ${n}`,
-    part2Intro: 'Part 2: instructions',
+    part2Intro: 'Part 1 done, on to Part 2',
     part2Task: (i, n, sub, subN) => `Part 2: task ${i} of ${n}${subN > 1 ? ` (item ${sub} of ${subN})` : ''}`,
 
     introTitle: 'Check your memory and thinking',

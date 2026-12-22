@@ -27,7 +27,7 @@ If Playwright is installed globally, run E2E with `NODE_PATH=$(npm root -g)`.
 **E2E (`tests/e2e/smoke.mjs`)** — served with the production CSP, run for **both** `id` and `en`
 (labels come from the locale files):
 - Safeguards: double tap answers one question only, device Back returns to the previous question and asks
-  before leaving part 2, blank answers warn once, larger text toggle, read-aloud visibility.
+  before leaving part 2, blank answers warn once, flower progress (petal count per step), larger text toggle, read-aloud visibility.
 - Language chooser and switch, intro validation (mode + consent required), Back keeps answers, both self and carer modes,
   N random sessions answered correctly must reach level 0 and 0/24, result table lists exactly the
   asked domains, recall words come from the page's language, restart produces a new session,

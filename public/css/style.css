@@ -25,7 +25,7 @@
   --forget: #2f5fa8;      /* forget-me-not blue: actions, links, selection */
   --forget-deep: #224a86; /* hover */
   --forget-wash: #dde7f4; /* selected or filled, nothing else */
-  --pollen: #f2c230;      /* forget-me-not centre: focus ring only */
+  --pollen: #f2c230;      /* forget-me-not centre: focus ring, finished flower centre */
   --l0: #2e6a4f; --l1: #8a6100; --l2: #a5481a; --l3: #9b1c2c; /* result levels */
   --r-control: 8px;
   --r-block: 12px;
@@ -91,13 +91,14 @@ a.choice { color: var(--ink); text-decoration: none; font-weight: 700; }
 .steps-list { padding-left: 1.4rem; }
 .steps-list li { margin-bottom: 8px; }
 
-/* Progress: the label says where you are, the bar how far */
-.progress { margin-bottom: 32px; }
-.progress-label { color: var(--ink-muted); margin: 0 0 8px; }
-progress { width: 100%; height: 0.45rem; appearance: none; border: 0; border-radius: 999px; background: var(--line); overflow: hidden; display: block; }
-progress::-webkit-progress-bar { background: var(--line); }
-progress::-webkit-progress-value { background: var(--forget); }
-progress::-moz-progress-bar { background: var(--forget); }
+/* Progress: the label says where you are, the flower how far. Filled, outlined and faint differ without colour. */
+.progress { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.progress-label { color: var(--ink-muted); margin: 0; }
+.flower { width: 56px; height: 56px; flex: none; }
+.petal { fill: transparent; stroke: var(--edge); stroke-width: 4; }
+.petal.is-current { fill: var(--surface); stroke: var(--forget); stroke-width: 9; }
+.petal.is-done { fill: var(--forget); stroke: var(--forget); }
+.petal.centre.is-done { fill: var(--pollen); stroke: var(--ink); }
 
 /* Forms */
 fieldset { border: 0; padding: 0; margin: 24px 0; }
@@ -254,6 +255,9 @@ summary { cursor: pointer; font-weight: 700; padding: 12px 0; }
 /* Windows high contrast drops backgrounds, so show selection with a border */
 @media (forced-colors: active) {
   [aria-pressed="true"], .is-current, .is-active { outline: 3px solid Highlight; outline-offset: -3px; }
+  .petal { stroke: CanvasText; }
+  .petal.is-done, .petal.centre.is-done { fill: CanvasText; }
+  .petal.is-current { stroke: Highlight; }
   .clock-hour, .clock-minute { stroke: CanvasText; }
   .clock-face { fill: Canvas; stroke: CanvasText; }
   .clock-num, .clock-pin { fill: CanvasText; }

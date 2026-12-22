@@ -139,7 +139,7 @@ export default {
     leaveConfirm: 'Keluar dari kuis? Semua jawaban akan hilang karena tidak disimpan.',
     back: 'Kembali',
     part1: (i, n) => `Bagian 1: pertanyaan ${i} dari ${n}`,
-    part2Intro: 'Bagian 2: petunjuk',
+    part2Intro: 'Bagian 1 selesai, lanjut ke Bagian 2',
     part2Task: (i, n, sub, subN) => `Bagian 2: tugas ${i} dari ${n}${subN > 1 ? ` (soal ${sub} dari ${subN})` : ''}`,
 
     introTitle: 'Cek daya ingat dan fungsi berpikir',

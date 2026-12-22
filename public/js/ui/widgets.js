@@ -146,6 +146,18 @@ const polar = (radius, degrees) => {
   return [(100 + radius * Math.sin(a)).toFixed(1), (100 - radius * Math.cos(a)).toFixed(1)];
 };
 
+const PETALS = 5;
+
+/**
+ * Progress as a forget-me-not: one petal per finished step, then the centre for a sixth.
+ * It counts steps passed, never correct answers. The label beside it says the same in words.
+ */
+export function flower(done) {
+  const piece = (i, cx, cy, r) => s('circle', { cx, cy, r, class: `petal${i === PETALS ? ' centre' : ''}${i < done ? ' is-done' : i === done ? ' is-current' : ''}` });
+  const petals = Array.from({ length: PETALS }, (_, i) => piece(i, ...polar(56, i * (360 / PETALS)), '31'));
+  return s('svg', { viewBox: '8 8 184 176', class: 'flower', 'aria-hidden': 'true' }, ...petals, piece(PETALS, '100', '100', '20'));
+}
+
 /** Analogue clock whose hands the user sets by tapping, dragging, or the turn buttons. */
 export function clockSetter({ item, t }) {
   let hand = 'hour';

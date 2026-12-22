@@ -2,7 +2,7 @@ import { getLocale, personalize } from './i18n/index.js';
 import { clockTask, cycleStart, pickWords, planSession, serialStart, shopTask, shuffle } from './generate.js';
 import { h } from './ui/dom.js';
 import { isSpeaking, localVoice, onVoicesChanged, speak, stopSpeaking } from './ui/speech.js';
-import { choiceGrid, clockSetter, moneyBuilder, numberPad, sequenceTiles, wordCards } from './ui/widgets.js';
+import { choiceGrid, clockSetter, flower, moneyBuilder, numberPad, sequenceTiles, wordCards } from './ui/widgets.js';
 import {
   BACKWARD_STEPS, CLOCK_ITEMS, COGNITIVE_MAX, DOMAIN_MAX, RECALL_WORDS, SERIAL_STEPS, SHOP_ITEMS,
   backwardSequence, scoreSession,
@@ -24,7 +24,7 @@ const withLink = ([before, text, after], attrs) => [before, h('a', attrs, text),
 
 // ---------- session ----------
 let state;
-let steps; // [{ id, where }]
+let steps; // [{ id, where, done }]; done = finished steps in the current part
 let taskCount;
 
 function distinctClocks(n) {
@@ -66,8 +66,8 @@ function newSession() {
 function buildSteps(st) {
   const n = st.plan.changeItems.length;
   const list = [{ id: 'intro' }];
-  st.plan.changeItems.forEach((_, i) => list.push({ id: `change-${i}`, where: T.part1(i + 1, n) }));
-  list.push({ id: 'tasks-intro', where: T.part2Intro });
+  st.plan.changeItems.forEach((_, i) => list.push({ id: `change-${i}`, where: T.part1(i + 1, n), done: i }));
+  list.push({ id: 'tasks-intro', where: T.part2Intro, done: n });
 
   const taskScreens = [['words'], ['orientation', 'time']];
   for (const t of st.tasks) {
@@ -78,7 +78,7 @@ function buildSteps(st) {
   }
   taskScreens.push(['recall']);
   taskScreens.forEach((screens, ti) => {
-    screens.forEach((id, si) => list.push({ id, where: T.part2Task(ti + 1, taskScreens.length, si + 1, screens.length) }));
+    screens.forEach((id, si) => list.push({ id, where: T.part2Task(ti + 1, taskScreens.length, si + 1, screens.length), done: ti }));
   });
   list.push({ id: 'result' });
   taskCount = taskScreens.length;
@@ -130,12 +130,8 @@ root.addEventListener('click', (e) => {
 }, true);
 
 // ---------- shared layout pieces ----------
-function progress(where) {
-  const total = steps.length - 2; // exclude intro and result
-  return h('div', { class: 'progress' },
-    h('p', { class: 'progress-label' }, where),
-    h('progress', { max: String(total), value: String(Math.min(stepIndex, total)), 'aria-hidden': 'true' }),
-  );
+function progress({ where, done }) {
+  return h('div', { class: 'progress' }, flower(done), h('p', { class: 'progress-label' }, where));
 }
 
 function errorBox(id) {
@@ -148,9 +144,8 @@ function showError(box, msg) {
 }
 
 function screen({ title, body, actions }) {
-  const { where } = steps[stepIndex];
   return h('section', { class: 'screen' },
-    where ? progress(where) : null,
+    steps[stepIndex].where ? progress(steps[stepIndex]) : null,
     h('h1', { tabindex: '-1' }, title),
     body,
     h('div', { class: 'actions' }, actions),
@@ -244,7 +239,7 @@ function changeScreen(i) {
   // The statement is the heading, so it is what receives focus and is read out on every question.
   // Tapping an answer records it and moves on; "Back" allows corrections.
   return h('section', { class: 'screen' },
-    progress(steps[stepIndex].where),
+    progress(steps[stepIndex]),
     h('p', { id: 'change-context' }, state.mode === 'self' ? T.changeTitleSelf : T.changeTitleOther),
     h('h1', { tabindex: '-1', id: 'question', 'aria-describedby': 'change-context' }, personalize(L.changeBank[domain][index], L, state.mode)),
     h('div', { class: 'choices', role: 'group', 'aria-labelledby': 'question' },

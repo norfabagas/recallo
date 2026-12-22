@@ -103,6 +103,7 @@ try {
         seenQuestions.add(q);
         assert.doesNotMatch(q, /[{}]/, `unfilled token: ${q}`);
         if (run === 0 && i === 0) await snap('02-question');
+        assert.equal(await page.locator('.petal.is-done').count(), i, 'one petal per answered question');
         const no = page.getByRole('button', { name: T.answerNo, exact: true });
         if (run === 0 && i === 0) {
           await no.dblclick(); // a double tap answers one question only
@@ -121,7 +122,10 @@ try {
         }
       }
 
+      assert.equal(await page.locator('.petal.is-done').count(), 6, 'flower complete after part 1');
+      if (run === 0) await snap('02-part1-done');
       await tap(T.tasksReady);
+      assert.equal(await page.locator('.petal.is-done').count(), 0, 'part 2 starts a new flower');
       await page.getByRole('button', { name: T.wordsDone }).click();
       assert.equal((await page.getByRole('alert').textContent()).trim(), T.errCards);
       const cards = page.locator('.word-card');
@@ -207,6 +211,8 @@ try {
           if (!seenScreens.has('shop-shot')) { await snap('04-shop'); seenScreens.add('shop-shot'); }
           await next();
         } else if (title === T.recallTitle) {
+          assert.equal(await page.locator('.petal.is-done').count(), 4, 'recall is the fifth petal');
+          if (run === 0) await snap('04-recall');
           for (let i = 0; i < 3; i++) await page.getByLabel(T.recallLabel(i + 1), { exact: true }).fill(words[i]);
           await tap(T.showResult);
           break;

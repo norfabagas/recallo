@@ -9,7 +9,7 @@ doctor's visit. The interface must be calm, legible and impossible to mistake fo
 
 - **Name:** Recallo ("recall"), the core of the test. Tagline: "A 5-minute memory check" / "Cek daya ingat 5 menit".
 - **Motif:** the forget-me-not flower, a widely used symbol of memory and dementia awareness.
-  Blue petals = primary colour; yellow centre = focus ring only. Favicon is the flower.
+  Blue petals = primary colour; yellow centre = focus ring and the finished flower centre. Favicon is the flower.
 - **Typeface:** Atkinson Hyperlegible (Braille Institute), chosen for low-vision legibility.
   One family, weights 400/700, self-hosted in `public/fonts` (OFL).
 
@@ -24,7 +24,7 @@ doctor's visit. The interface must be calm, legible and impossible to mistake fo
 | `--forget-wash` | #dde7f4 | selected or filled answers only, never decoration |
 | `--edge` | #6a7a86 | control borders (≥3:1); `--line` is for dividers only |
 | `--cash` | #e4efe6 | notes and coins |
-| `--pollen` | #f2c230 | focus ring (with ink outline) |
+| `--pollen` | #f2c230 | focus ring (with ink outline), finished flower centre |
 | `--l0`…`--l3` | green → red | result scale only |
 
 Type: 1 / 1.15 / 1.4 / 1.6 / 2.2rem on an 18px base; no text below 16px; "Larger text" raises the base to 24px.
@@ -36,7 +36,9 @@ Dashed borders mean "empty, fill me"; unavailable options have a faint solid bor
 ## Components and patterns
 
 - Header: brand, Quiz, About, and a language switch showing the full language name that links to the same page in the other language.
-- One question or task per screen; progress label states position ("Bagian 2: tugas 3 dari 5").
+- One question or task per screen; the label states position ("Bagian 2: tugas 3 dari 5").
+- Signature: progress is a forget-me-not. Part 1 fills 5 petals and the centre (6 questions), part 2 fills one petal per
+  task (5). It counts steps passed, never correct answers, and is not shown on the result, where it could read as praise.
 - Choices are large tappable "cards" (answer buttons; radios on the intro), tiles and keys ≥48px. Buttons ≥48px. Primary action right, Back left.
 - Result: 4-step scale (0–3) with current level filled; tapping any step explains it; then advice, score breakdown, answer key.
 - Interaction: tap-first controls (answers advance on tap, Back to correct), flip cards, number pad, ordered
