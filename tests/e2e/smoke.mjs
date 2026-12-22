@@ -44,6 +44,56 @@ const { LOCALES } = await import('../../public/js/i18n/index.js');
 
 const browser = await chromium.launch();
 const errors = [];
+
+// Read aloud with a scripted voice: the test fires the speech events a real engine would.
+async function testReadAloud(lang, T) {
+  const page = await browser.newPage({ viewport: { width: 420, height: 900 } });
+  page.on('pageerror', (e) => errors.push(`${lang} read aloud: ${e.message}`));
+  await page.addInitScript(() => {
+    window.queue = [];
+    window.localVoice = true;
+    window.SpeechSynthesisUtterance = class extends EventTarget { constructor(text) { super(); this.text = text; } };
+    speechSynthesis.getVoices = () => [{ lang: document.documentElement.lang, localService: window.localVoice }];
+    speechSynthesis.speak = (u) => window.queue.push(u);
+    speechSynthesis.cancel = () => { window.queue = []; };
+    window.fire = (type, props) => window.queue[0].dispatchEvent(Object.assign(new Event(type), props));
+    window.spoken = () => [...(CSS.highlights.get('spoken') ?? [])].map(String).join('');
+  });
+  await page.goto(`${base}${lang}/`);
+  const read = page.getByRole('button', { name: T.readAloud, exact: true });
+  const stop = page.getByRole('button', { name: T.readStop, exact: true });
+  const spoken = () => page.evaluate(() => window.spoken());
+
+  await read.click();
+  const words = T.introTitle.split(' ');
+  await page.evaluate(() => window.fire('start'));
+  for (const [i, word] of words.entries()) {
+    const charIndex = words.slice(0, i).join(' ').length + (i ? 1 : 0);
+    await page.evaluate((e) => window.fire('boundary', e), { name: 'word', charIndex, charLength: i % 2 ? undefined : word.length });
+    assert.equal(await spoken(), word, 'the word being read is highlighted');
+  }
+  if (shots) await page.screenshot({ path: `${shots}/${lang}-07-read-word.png` });
+
+  // A voice that reports no words: the sentence is highlighted, also across an inline link.
+  await page.evaluate(() => { window.fire('end'); window.queue.shift(); while (!window.queue[0].text.includes(document.querySelector('.lead a').textContent)) window.queue.shift(); window.fire('start'); });
+  await page.waitForTimeout(400);
+  assert.equal(await spoken(), await page.evaluate(() => window.queue[0].text));
+  await stop.click();
+  assert.equal(await spoken(), '');
+
+  // An online voice needs consent before any text is handed over.
+  await page.evaluate(() => { window.localVoice = false; });
+  page.once('dialog', (d) => { assert.equal(d.message(), T.readOnlineConfirm); d.dismiss(); });
+  await read.click();
+  assert.equal(await page.evaluate(() => window.queue.length), 0);
+  page.once('dialog', (d) => d.accept());
+  await read.click();
+  assert.ok(await page.evaluate(() => window.queue.length) > 0);
+  await page.evaluate(() => window.fire('error'));
+  assert.equal(await page.getByRole('status').textContent(), T.readFailed);
+  assert.equal(await read.count(), 1);
+  await page.close();
+}
 const summary = [];
 try {
   for (const lang of LANGS) {
@@ -83,13 +133,24 @@ try {
     assert.equal((await page.locator('#mode-error').textContent()).trim(), T.errMode);
     assert.equal((await page.locator('#consent-error').textContent()).trim(), T.errConsent);
 
-    // Larger text toggles and reports its state; read aloud shows only with an on-device voice.
+    // Larger text toggles and reports its state; read aloud explains itself when there is no voice.
     const larger = page.getByRole('button', { name: T.textLarger });
     await larger.click();
     assert.equal(await larger.getAttribute('aria-pressed'), 'true');
     await larger.click();
-    const hasVoice = await page.evaluate(() => speechSynthesis.getVoices().some((v) => v.localService && v.lang.startsWith(document.documentElement.lang)));
-    assert.equal(await page.getByRole('button', { name: T.readAloud }).isVisible(), hasVoice);
+    const spaced = page.getByRole('button', { name: T.textSpaced });
+    const spacing = () => page.locator('.lead').evaluate((el) => parseFloat(getComputedStyle(el).letterSpacing) || 0);
+    await spaced.click();
+    assert.equal(await spaced.getAttribute('aria-pressed'), 'true');
+    assert.ok(await spacing() > 1, 'dyslexia mode widens letter spacing');
+    if (shots) await snap('08-dyslexia');
+    await spaced.click();
+    assert.equal(await spacing(), 0);
+    const status = page.getByRole('status');
+    const readAloud = page.getByRole('button', { name: T.readAloud });
+    await page.evaluate(() => { speechSynthesis.getVoices = () => []; });
+    await readAloud.click();
+    assert.equal(await status.textContent(), T.readNoVoice);
 
     for (let run = 0; run < RUNS; run++) {
       const mode = run % 2 === 0 ? 'self' : 'other';
@@ -224,7 +285,12 @@ try {
       await page.locator('.scale').waitFor();
       await page.locator('.scale-step').nth(2).click();
       assert.match(await page.locator('.peek').textContent(), new RegExp(L.levels[2].title));
-      if (run === 0) await snap('05-result');
+      if (run === 0) {
+        await snap('05-result');
+        await page.evaluate((l) => { speechSynthesis.getVoices = () => [{ lang: l, localService: false }]; }, lang);
+        await readAloud.click();
+        assert.equal(await status.textContent(), T.readResultLocal, 'an online voice never gets the result');
+      }
       assert.equal(await heading(), T.resultTitle(0, L.levels[0].title), `${lang} run ${run}: perfect answers should give level 0`);
       assert.equal(await page.locator('.scale [aria-current="step"] .scale-num').textContent(), '0');
       assert.match(await page.locator('.scores').textContent(), new RegExp(T.taskErrorsValue(0, 24).replace(/[()]/g, '\\$&')));
@@ -233,6 +299,8 @@ try {
       await tap(T.restart);
       await page.getByRole('button', { name: T.start }).waitFor();
     }
+
+    await testReadAloud(lang, T);
 
     // About page renders with bibliography and the method anchor.
     await page.goto(`${base}${lang}/about.html`);

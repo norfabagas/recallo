@@ -1,7 +1,7 @@
 import { getLocale, personalize } from './i18n/index.js';
 import { clockTask, cycleStart, pickWords, planSession, serialStart, shopTask, shuffle } from './generate.js';
 import { h } from './ui/dom.js';
-import { isSpeaking, localVoice, onVoicesChanged, speak, stopSpeaking } from './ui/speech.js';
+import { canSpeak, findVoice, isSpeaking, speak, stopSpeaking } from './ui/speech.js';
 import { choiceGrid, clockSetter, flower, moneyBuilder, numberPad, sequenceTiles, wordCards } from './ui/widgets.js';
 import {
   BACKWARD_STEPS, CLOCK_ITEMS, COGNITIVE_MAX, DOMAIN_MAX, RECALL_WORDS, SERIAL_STEPS, SHOP_ITEMS,
@@ -223,7 +223,7 @@ function introScreen() {
       h('ol', { class: 'steps-list' },
         h('li', {}, T.introPart1(state.plan.changeItems.length)),
         h('li', {}, T.introPart2(taskCount))),
-      h('p', { class: 'notice' }, h('strong', {}, T.introNoticeStrong), T.introNotice),
+      h('p', { class: 'notice' }, T.introNotice),
       modes, modeError,
       h('label', { class: 'check', for: 'consent' }, consent, h('span', {}, T.consent)),
       consentError,
@@ -255,7 +255,7 @@ function tasksIntroScreen() {
   return screen({
     title: T.tasksTitle,
     body: [
-      state.mode === 'other' ? h('div', { class: 'notice' }, h('strong', {}, T.tasksCarerStrong), T.tasksCarer) : null,
+      state.mode === 'other' ? h('div', { class: 'notice' }, T.tasksCarer) : null,
       h('ul', { class: 'steps-list' }, T.tasksRules.map((r) => h('li', {}, r))),
     ],
     actions: [button(T.tasksReady, next)],
@@ -418,7 +418,7 @@ function resultScreen() {
     'aria-current': i === r.level ? 'step' : false, 'aria-pressed': 'false',
     onclick: () => {
       scaleButtons.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
-      peek.replaceChildren(h('strong', {}, T.levelPeek(i, l.title)), ' ', l.summary);
+      peek.textContent = `${T.levelPeek(i, l.title)}. ${l.summary}`;
     },
   }, h('span', { class: 'scale-num' }, String(i)), h('span', { class: 'scale-name' }, l.short)));
   const scale = h('div', { class: 'scale', role: 'group', 'aria-label': T.scaleAria }, scaleButtons);
@@ -443,7 +443,7 @@ function resultScreen() {
     h('details', {},
       h('summary', {}, T.keySummary),
       h('ul', {}, answerKey().map((t) => h('li', {}, t)))),
-    h('div', { class: 'notice' }, h('strong', {}, T.resultNoticeStrong), withLink(T.resultNotice, { href: 'about.html#method', target: '_blank', rel: 'noopener' })),
+    h('div', { class: 'notice' }, withLink(T.resultNotice, { href: 'about.html#method', target: '_blank', rel: 'noopener' })),
     h('div', { class: 'actions' },
       button(T.print, () => window.print(), 'secondary'),
       button(T.restart, restart)),
@@ -474,30 +474,51 @@ function render() {
   else throw new Error(`Unknown screen: ${id}`);
 
   stopSpeaking();
+  aidStatus.textContent = '';
   root.replaceChildren(aids, view);
   shownAt = performance.now();
   window.scrollTo(0, 0);
   view.querySelector('h1').focus();
 }
 
-// ---------- display help: larger text and read aloud, on every screen ----------
-const largerText = button(T.textLarger, () => {
-  const on = document.documentElement.classList.toggle('text-large');
-  largerText.setAttribute('aria-pressed', String(on));
-}, 'aid');
-largerText.setAttribute('aria-pressed', 'false');
+// ---------- display help: larger text, dyslexia spacing and read aloud, on every screen ----------
+function textToggle(label, className) {
+  const toggle = button(label, () => {
+    toggle.setAttribute('aria-pressed', String(document.documentElement.classList.toggle(className)));
+  }, 'aid');
+  toggle.setAttribute('aria-pressed', 'false');
+  return toggle;
+}
+const largerText = textToggle(T.textLarger, 'text-large');
+const spacedText = textToggle(T.textSpaced, 'text-spaced');
 
+// Reads the screen's own text, never the person's answers.
+const READ_PARTS = '.screen :is(h1, h2, legend, li, label, p, .answer, .word-card)';
+const SKIP_PARTS = '.visually-hidden, .total, .seq-slots *, .tray *';
+let onlineVoiceAccepted = false;
+
+const aidStatus = h('p', { class: 'hint', role: 'status' });
 const readAloud = button(T.readAloud, () => {
   if (isSpeaking()) return stopSpeaking();
-  const parts = root.querySelectorAll('.screen :is(h1, h2, legend, li, label, p:not(.visually-hidden, [hidden]), .answer, .word-card)');
-  speak([...parts].map((el) => el.textContent).join('. '), L.lang);
+  aidStatus.textContent = '';
+  const voice = findVoice(L.lang);
+  if (!voice) { aidStatus.textContent = T.readNoVoice; return; }
+  if (!voice.localService) {
+    // An online voice sends the text to the browser's provider: ask first, and never send a result.
+    if (steps[stepIndex].id === 'result') { aidStatus.textContent = T.readResultLocal; return; }
+    onlineVoiceAccepted ||= window.confirm(T.readOnlineConfirm);
+    if (!onlineVoiceAccepted) return;
+  }
+  const parts = [...root.querySelectorAll(READ_PARTS)].filter((el) => !el.matches(SKIP_PARTS) && el.getClientRects().length);
+  readAloud.textContent = T.readStop;
+  speak(parts, voice, (failed) => {
+    readAloud.textContent = T.readAloud;
+    if (failed) aidStatus.textContent = T.readFailed;
+  });
 }, 'aid');
-// Offered only when the device itself has a voice for this language.
-const offerReadAloud = () => { readAloud.hidden = !localVoice(L.lang); };
-onVoicesChanged(offerReadAloud);
-offerReadAloud();
+readAloud.hidden = !canSpeak;
 
-const aids = h('div', { class: 'aids', role: 'group', 'aria-label': T.aidsLabel }, largerText, readAloud);
+const aids = h('div', { class: 'aids', role: 'group', 'aria-label': T.aidsLabel }, largerText, spacedText, readAloud, aidStatus);
 
 // The skip link must not change the URL hash: that would look like the Back button to the quiz.
 document.querySelector('.skip').addEventListener('click', (e) => {

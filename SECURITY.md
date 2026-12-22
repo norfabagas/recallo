@@ -12,7 +12,7 @@ information, and hosting misconfiguration.
 |---|---|
 | XSS / injection | No `innerHTML`; all DOM built with `createElement`/`textContent`. Strict CSP: `default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'` (netlify.toml). |
 | Clickjacking | `frame-ancestors 'none'`, `X-Frame-Options: DENY`. |
-| Data exposure | No data collection, storage or transmission (`connect-src 'none'` enforces no fetch/XHR; read-aloud only uses on-device voices). `Referrer-Policy: no-referrer`. |
+| Data exposure | No data collection, storage or transmission (`connect-src 'none'` enforces no fetch/XHR; the one exception is read-aloud with an online browser voice: question text only, after consent, never answers or results). `Referrer-Policy: no-referrer`. |
 | Cross-origin embedding | `Cross-Origin-Resource-Policy` and `Cross-Origin-Opener-Policy`: `same-origin`. |
 | MIME sniffing | `X-Content-Type-Options: nosniff`. |
 | Unneeded APIs | `Permissions-Policy` disables camera, microphone, geolocation. |
@@ -29,7 +29,8 @@ or state-changing endpoint. DoS protection is provided by Netlify's CDN.
 
 ## Accepted risks
 
-- Read-aloud relies on the browser's own `localService` flag to pick on-device voices; the site cannot verify it.
+- Read-aloud relies on the browser's own `localService` flag to tell on-device from online voices; the site cannot verify it.
+- With an online voice, the browser's provider receives the question text and the IP address. The person is told and asked first.
 - Users can manipulate their own result in devtools; it affects only their own screen.
 - Device clock errors cause incorrect orientation scoring (disclosed on About page).
 - Heuristic thresholds have no clinical validation (disclosed in UI and About page).

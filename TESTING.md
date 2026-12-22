@@ -17,6 +17,7 @@ If Playwright is installed globally, run E2E with `NODE_PATH=$(npm root -g)`.
   garbage input), backward sequences for months and weekdays, recall typo tolerance and duplicates,
   clock-setting tolerance, shop totals, band boundaries, questionnaire cap, perfect and empty
   sessions for several task pairs, unknown task rejection.
+- Read aloud: sentence splitting and word lookup.
 - Generation (seeded PRNG): one item per domain, two tasks from different groups, every bank item and
   task reachable, valid shop tasks for both currencies, every clock time reachable.
 - i18n and pages: both locales have identical structure; per locale 6×5 unique bank items, no unfilled
@@ -27,7 +28,9 @@ If Playwright is installed globally, run E2E with `NODE_PATH=$(npm root -g)`.
 **E2E (`tests/e2e/smoke.mjs`)** — served with the production CSP, run for **both** `id` and `en`
 (labels come from the locale files):
 - Safeguards: double tap answers one question only, device Back returns to the previous question and asks
-  before leaving part 2, blank answers warn once, flower progress (petal count per step), larger text toggle, read-aloud visibility.
+  before leaving part 2, blank answers warn once, flower progress (petal count per step), larger text and dyslexia mode toggles.
+- Read aloud with a scripted voice: word and sentence highlight, stop, missing voice, consent for online voices,
+  no result to online voices, failure message. Real voices are not covered.
 - Language chooser and switch, intro validation (mode + consent required), Back keeps answers, both self and carer modes,
   N random sessions answered correctly must reach level 0 and 0/24, result table lists exactly the
   asked domains, recall words come from the page's language, restart produces a new session,

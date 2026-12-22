@@ -35,8 +35,10 @@ Browser ── GET static files ──> Netlify CDN (public/, headers from netli
 `js/ui/widgets.js` holds the controls (answer tiles, word cards, number
 pad, ordered tiles, money builder, settable clock); `js/ui/dom.js` the DOM helpers. Controls mutate the
 session state and never reveal correctness during the quiz, to avoid biasing results. Controls update in
-place so keyboard and screen reader focus is kept. `js/ui/speech.js` reads a screen aloud on request, using
-only voices the browser reports as on-device (`localService`); without one the button stays hidden.
+place so keyboard and screen reader focus is kept. `js/ui/speech.js` reads a screen aloud on request, one
+utterance per sentence, and highlights the word being spoken from the voice's `boundary` events with the CSS Custom
+Highlight API (no DOM changes). Voices without those events get the sentence highlighted. On-device voices
+(`localService`) come first; an online voice needs consent and never gets the result; answers are never read.
 
 Safeguards in `app.js`: pointer clicks within 400 ms of a screen change are ignored (double tap / tremor);
 Next warns once about blanks; one history entry keeps the device Back button inside the quiz (previous

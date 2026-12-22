@@ -9,7 +9,7 @@ doctor's visit. The interface must be calm, legible and impossible to mistake fo
 
 - **Name:** Recallo ("recall"), the core of the test. Tagline: "A 5-minute memory check" / "Cek daya ingat 5 menit".
 - **Motif:** the forget-me-not flower, a widely used symbol of memory and dementia awareness.
-  Blue petals = primary colour; yellow centre = focus ring and the finished flower centre. Favicon is the flower.
+  Blue petals = primary colour; yellow centre = focus ring, the finished flower centre and the word being read. Favicon is the flower.
 - **Typeface:** Atkinson Hyperlegible (Braille Institute), chosen for low-vision legibility.
   One family, weights 400/700, self-hosted in `public/fonts` (OFL).
 
@@ -24,7 +24,7 @@ doctor's visit. The interface must be calm, legible and impossible to mistake fo
 | `--forget-wash` | #dde7f4 | selected or filled answers only, never decoration |
 | `--edge` | #6a7a86 | control borders (≥3:1); `--line` is for dividers only |
 | `--cash` | #e4efe6 | notes and coins |
-| `--pollen` | #f2c230 | focus ring (with ink outline), finished flower centre |
+| `--pollen` | #f2c230 | focus ring (with ink outline), finished flower centre, word being read aloud |
 | `--l0`…`--l3` | green → red | result scale only |
 
 Type: 1 / 1.15 / 1.4 / 1.6 / 2.2rem on an 18px base; no text below 16px; "Larger text" raises the base to 24px.
@@ -44,7 +44,9 @@ Dashed borders mean "empty, fill me"; unavailable options have a faint solid bor
 - Interaction: tap-first controls (answers advance on tap, Back to correct), flip cards, number pad, ordered
   tiles, notes-and-coins tray, draggable clock hands with button alternatives. No right/wrong feedback
   before the result. Motion only confirms an action and is disabled under `prefers-reduced-motion`.
-- Display help on every quiz screen: "Larger text" and "Read aloud" (only with an on-device voice).
+- Display help on every quiz screen: "Larger text", "Dyslexia mode" and "Read aloud". Dyslexia mode
+  widens letter (0.12em), word (0.24em) and line (1.9) spacing; the typeface already keeps similar letters apart. The spoken word is highlighted in
+  yellow as it is read (the sentence, if the voice does not report words). With no voice, the button explains how to add one.
 - The question itself is the page heading, so it gets focus and is read first.
 - Buttons carry words, not symbols alone; selection shows a check mark as well as colour.
 - No eyebrow labels, no all-caps, no decorative motion, no stripe-bordered cards.
@@ -61,6 +63,12 @@ Dashed borders mean "empty, fill me"; unavailable options have a faint solid bor
 
 Target: WCAG 2.2 AA. Labels on every control, drag always has a button alternative, forced-colors support, focus moved to each screen's heading, visible two-tone focus ring,
 skip link, `prefers-reduced-motion` respected, print stylesheet for results, WCAG AA contrast.
+
+## Emphasis
+
+One signal per element. Text inside a box or fill is regular weight; bold is for headings, labels, buttons and the
+person's own numbers, never inside running prose. State may add one non-colour cue (a check mark) because WCAG needs it.
+The words the person must remember are the exception: large and bold.
 
 ## Copy
 

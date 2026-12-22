@@ -25,7 +25,7 @@
   --forget: #2f5fa8;      /* forget-me-not blue: actions, links, selection */
   --forget-deep: #224a86; /* hover */
   --forget-wash: #dde7f4; /* selected or filled, nothing else */
-  --pollen: #f2c230;      /* forget-me-not centre: focus ring, finished flower centre */
+  --pollen: #f2c230;      /* forget-me-not centre: focus ring, finished flower centre, word being read */
   --l0: #2e6a4f; --l1: #8a6100; --l2: #a5481a; --l3: #9b1c2c; /* result levels */
   --r-control: 8px;
   --r-block: 12px;
@@ -63,6 +63,14 @@ p { margin: 0 0 16px; }
 a { color: var(--forget); text-underline-offset: 0.15em; }
 a:hover { color: var(--forget-deep); text-decoration-thickness: 2px; }
 
+/* Dyslexia mode: wider letter, word and line spacing. Digits and the clock keep theirs. */
+html.text-spaced body { letter-spacing: 0.12em; word-spacing: 0.24em; line-height: 1.9; }
+html.text-spaced :is(h1, h2) { line-height: 1.5; }
+html.text-spaced p, html.text-spaced li { margin-bottom: 20px; }
+html.text-spaced :is(button, input) { letter-spacing: inherit; word-spacing: inherit; }
+html.text-spaced :is(.clock, .key, .slot input, .seq-slots, .tray) { letter-spacing: normal; word-spacing: normal; }
+html.text-spaced :is(.seq-slots, .tray) li { margin-bottom: 0; }
+
 /* Two-tone ring stays visible on light and blue backgrounds. */
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 6px var(--pollen); }
 
@@ -78,7 +86,7 @@ nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
 nav a { color: var(--ink-muted); text-decoration: none; padding: 12px 0; border-block: 3px solid transparent; }
 nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--forget); }
 nav .lang-switch { color: var(--forget); text-decoration: underline; }
-a.choice { color: var(--ink); text-decoration: none; font-weight: 700; }
+a.choice { color: var(--ink); text-decoration: none; }
 .site-footer { color: var(--ink-muted); padding: 24px 0 24px; }
 .site-footer p { margin: 0; }
 
@@ -122,7 +130,7 @@ input[type="text"] {
   min-height: 56px;
 }
 input[type="text"]:focus { border-color: var(--forget); }
-.form-error { color: var(--l3); font-weight: 700; }
+.form-error { color: var(--l3); }
 
 /* Buttons */
 .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; margin-top: 32px; }
@@ -151,7 +159,7 @@ input[type="text"]:focus { border-color: var(--forget); }
 .tiles { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(6.25rem, 100%), 1fr)); }
 .tiles.pair { grid-template-columns: 1fr 1fr; }
 .tile { min-height: 56px; padding: 8px; }
-.tile[aria-pressed="true"] { background: var(--forget); border-color: var(--forget); color: #fff; font-weight: 700; }
+.tile[aria-pressed="true"] { background: var(--forget); border-color: var(--forget); color: #fff; }
 .tile[aria-pressed="true"]::before, .answer[aria-pressed="true"]::before { content: "✓" / ""; margin-right: 0.35em; } /* not colour alone */
 .answer { font: inherit; color: inherit; text-align: left; width: 100%; }
 .answer[aria-pressed="true"] { border-color: var(--forget); background: var(--forget-wash); }
@@ -175,17 +183,17 @@ input[type="text"]:focus { border-color: var(--forget); }
 .seq-slots { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 8px; }
 .seq-slot { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-style: dashed; }
 .seq-slot[aria-disabled="true"] { cursor: default; }
-.seq-slot.is-filled { border-style: solid; border-color: var(--forget); background: var(--forget-wash); font-weight: 700; }
-.seq-num { color: var(--ink-muted); font-weight: 700; min-width: 1ch; }
+.seq-slot.is-filled { border-style: solid; border-color: var(--forget); background: var(--forget-wash); }
+.seq-num { color: var(--ink-muted); min-width: 1ch; }
 
 /* Money */
 .bank { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 8px; }
-.note { min-height: 56px; font-weight: 700; background: var(--cash); }
+.note { min-height: 56px; background: var(--cash); }
 .tray { border: 2px dashed var(--edge); list-style: none; margin: 16px 0 8px; padding: 12px; min-height: 80px; display: flex; flex-wrap: wrap; gap: 8px; background: var(--surface); border-radius: var(--r-block); }
 .tray-empty { color: var(--ink-muted); }
 .in-tray { border-radius: 4px; min-height: 48px; padding: 4px 12px; }
 .in-tray.is-new { animation: enter var(--enter); }
-.total { font-weight: 700; font-size: 1.15rem; }
+.total { font-weight: 700; }
 
 /* Clock */
 .clock { display: block; width: min(18rem, 90%); margin: 16px auto; }
@@ -204,9 +212,9 @@ input[type="text"]:focus { border-color: var(--forget); }
 /* Result scale: rows on phones so every label is readable, columns when there is room */
 .scale { margin: 0 0 12px; display: grid; gap: 4px; }
 .scale-step { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 16px; text-align: left; }
-.scale-step[aria-pressed="true"] { border-color: var(--ink); text-decoration: underline; }
-.scale-num { font-size: 1.4rem; font-weight: 700; line-height: 1; }
-.scale-step.is-current { color: #fff; border-color: var(--ink); font-weight: 700; }
+.scale-step[aria-pressed="true"] { text-decoration: underline; }
+.scale-num { font-size: 1.4rem; line-height: 1; }
+.scale-step.is-current { color: #fff; border-color: var(--ink); }
 .scale-step.level-0 { background: var(--l0); }
 .scale-step.level-1 { background: var(--l1); }
 .scale-step.level-2 { background: var(--l2); }
@@ -222,6 +230,9 @@ input[type="text"]:focus { border-color: var(--forget); }
 .btn-aid { background: transparent; border-color: transparent; color: var(--ink); padding: 0; font-weight: 400; text-decoration: underline; text-underline-offset: 0.2em; }
 .btn-aid:hover { color: var(--forget-deep); }
 .btn-aid[aria-pressed="true"]::before { content: "✓" / ""; display: inline-block; margin-right: 0.35em; }
+.aids .hint { flex-basis: 100%; margin: 0 0 8px; }
+.aids .hint:empty { display: none; }
+::highlight(spoken) { background-color: var(--pollen); color: var(--ink); } /* the word being read aloud */
 [hidden] { display: none !important; }
 
 .scores { margin: 0 0 16px; }
@@ -232,7 +243,6 @@ input[type="text"]:focus { border-color: var(--forget); }
 table { border-collapse: collapse; width: 100%; background: var(--surface); }
 caption { text-align: left; font-weight: 700; padding-bottom: 8px; }
 th, td { text-align: left; padding: 12px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-thead th { border-bottom: 2px solid var(--ink); }
 tbody th { font-weight: 400; }
 
 details { background: var(--surface); border-radius: var(--r-block); padding: 12px 16px; margin: 16px 0; }
@@ -246,6 +256,7 @@ summary { cursor: pointer; font-weight: 700; padding: 12px 0; }
   html { font-size: 106.25%; }
   nav { gap: 16px; }
   .actions .btn { flex: 1; }
+  html.text-large.text-spaced .screen h1 { font-size: 1.2rem; letter-spacing: 0.06em; } /* long words stay whole */
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -255,6 +266,7 @@ summary { cursor: pointer; font-weight: 700; padding: 12px 0; }
 /* Windows high contrast drops backgrounds, so show selection with a border */
 @media (forced-colors: active) {
   [aria-pressed="true"], .is-current, .is-active { outline: 3px solid Highlight; outline-offset: -3px; }
+  ::highlight(spoken) { background-color: Highlight; color: HighlightText; }
   .petal { stroke: CanvasText; }
   .petal.is-done, .petal.centre.is-done { fill: CanvasText; }
   .petal.is-current { stroke: Highlight; }
