@@ -25,14 +25,14 @@
 
   <main id="content" class="wrap prose">
     <h1>The science behind this quiz</h1>
-    <p class="lead">Recallo is a short screening quiz that helps people notice signs of change in memory and thinking linked to Alzheimer’s disease and other dementias, and decide whether to see a doctor.</p>
+    <p class="lead">Recallo is a short screening quiz. It helps you notice signs of memory or thinking problems, one cause of which is Alzheimer’s disease, and decide whether to see a doctor.</p>
 
     <div class="notice">
-      Not a diagnostic tool. Diagnosing dementia due to Alzheimer’s disease requires a full clinical evaluation by a doctor [9]. The US Preventive Services Task Force (USPSTF) also concluded that the evidence on routine cognitive screening of older adults without symptoms is insufficient [14]. This quiz is meant as a first step for people who already notice or see changes, not as a replacement for an assessment.
+      Not a diagnostic tool. A diagnosis requires a full clinical evaluation by a doctor [9]. The quiz is for people who already notice changes: evidence for routine screening of older adults without symptoms is insufficient [14].
     </div>
 
     <h2>How the quiz was built</h2>
-    <p>All references are peer-reviewed journal articles indexed in Scopus. The quiz does not copy copyrighted instruments such as the AD8, Mini-Cog, MMSE, or SAGE. Every item was written from scratch, in Indonesian and English, based on the cognitive domains and task types shown to be useful in the research below.</p>
+    <p>All references are indexed in Scopus. Every item was written from scratch from cognitive domains and task types shown to be useful in research, without copying copyrighted instruments such as the AD8, Mini-Cog, MMSE, or SAGE.</p>
 
     <div class="table-wrap" tabindex="0" role="region" aria-label="Where each part of the quiz comes from">
       <table>
@@ -53,24 +53,24 @@
     </div>
 
     <h2>Question bank and randomisation</h2>
-    <p>To keep the quiz short and not tiring, each session uses only a small part of the question bank:</p>
+    <p>Each session uses only a small part of the question bank, so it is not tiring:</p>
     <ul>
-      <li><strong>Part 1:</strong> a bank of 30 questions across 6 symptom domains (memory, orientation, reasoning and judgement, daily activities, language, and interest and behaviour). Each session draws 1 random question per domain, so every domain is always covered with just 6 questions.</li>
+      <li><strong>Part 1:</strong> a bank of 30 questions across 6 symptom domains (memory, orientation, reasoning and judgement, daily activities, language, and interest and behaviour). Each session draws 1 random question per domain.</li>
       <li><strong>Part 2:</strong> word recall and orientation to time are always included because they discriminate cognitive impairment most strongly [3, 4]. Two more tasks are drawn at random from 4 different domains: attention, working memory, visuospatial ability, and executive function.</li>
-      <li>The content of each task is also random: 3 words out of 48, the starting number for subtraction, the starting month or day, the time on the clock, and the item and price in the shopping task. Month and day buttons are shuffled so the order cannot simply be followed.</li>
+      <li>Task content is random too: 3 of 48 words, starting number, starting month or day, clock time, item, price, and button order.</li>
     </ul>
-    <p>A session has about 12 short screens and takes around 5 minutes. The quiz can be repeated without memorising the answers. The English version uses US dollars in the shopping task; the Indonesian version uses rupiah.</p>
+    <p>A session has about 12 short screens and takes around 5 minutes. The shopping task uses US dollars in English and rupiah in Indonesian.</p>
 
     <h2 id="method">How scoring works</h2>
-    <p>Part 2 produces an error score from 0 to 24 (higher means more errors), following the 6CIT approach of weighting orientation and memory errors more heavily [3]:</p>
+    <p>Part 2 produces an error score from 0 to 24. As in the 6CIT, orientation and memory errors weigh more [3]:</p>
     <ul>
-      <li>Orientation (always): wrong year 4, wrong month 3, wrong day 1, time estimate more than 60 minutes off 2 (max. 10).</li>
-      <li>Word recall (always): 2 per word not recalled (max. 6). A one-letter typo in a word of 5 or more letters still counts as correct.</li>
-      <li>Every optional task is worth max. 4, so any pair of tasks gives the same maximum score:
-        serial subtraction (1 per wrong step out of 4, judged against the previous answer as in the MMSE [4]);
-        months or days backwards (1 per wrong answer out of 4);
-        clock setting (2 per wrong clock out of 2; the long hand must be exact, the short hand may be anywhere from the hour numeral to its true position, with 12 degrees of leeway);
-        change (2 per total that is not exact, out of 2).</li>
+      <li>Orientation (always): 4 points for a wrong year, 3 for a wrong month, 1 for a wrong day, 2 for a time estimate more than 60 minutes off (max. 10).</li>
+      <li>Word recall (always): 2 points per word not recalled (max. 6). A one-letter typo in a word of 4 or more letters still counts as correct.</li>
+      <li>Each optional task (max. 4):
+        serial subtraction (1 point per wrong step out of 4, judged against the previous answer as in the MMSE [4]);
+        months or days backwards (1 point per wrong answer out of 4);
+        clock setting (2 points per wrong clock out of 2; the long hand must be exact, the short hand may be anywhere from the hour numeral to its true position, with 12 degrees of leeway);
+        change (2 points per total that is not exact, out of 2).</li>
     </ul>
     <p>Part 1 produces the number of “Yes” answers (0–6). “I don’t know” does not count as a change.</p>
 
@@ -81,29 +81,34 @@
           <tr><th scope="col">Level</th><th scope="col">Part 2 error score</th><th scope="col">“Yes” answers in Part 1</th></tr>
         </thead>
         <tbody>
-          <tr><td>0: no signs</td><td>0–4</td><td>0–1</td></tr>
-          <tr><td>1: worth keeping an eye on</td><td>5–8</td><td>2–3</td></tr>
-          <tr><td>2: signs of cognitive impairment</td><td>9–13</td><td>4 or more</td></tr>
-          <tr><td>3: strong signs of cognitive impairment</td><td>14 or more</td><td>(cannot be reached from Part 1 alone)</td></tr>
+          <tr><td>0: no signs of cognitive impairment</td><td>0–4</td><td>0–1</td></tr>
+          <tr><td>1: mild signs, worth keeping an eye on</td><td>5–8</td><td>2–3</td></tr>
+          <tr><td>2: signs of cognitive impairment</td><td>9–13</td><td>4–6</td></tr>
+          <tr><td>3: strong signs of cognitive impairment</td><td>14–24</td><td>(cannot be reached from Part 1 alone)</td></tr>
         </tbody>
       </table>
     </div>
-    <p>Basis for the thresholds: the AD8 uses a cut-off of ≥2 for “cognitive impairment likely” [5, 6]. A Cochrane review concluded that the AD8 is not for a final diagnosis but helps decide who needs further assessment [7], and a 2025 re-evaluation found that a cut-off of 2 produced many false positives, while 4 gave a better balance for detecting dementia [15]. The 6CIT uses a 7/8 cut-off out of 28 [3], about 27% of the maximum; this quiz’s level-1 threshold (5 of 24, about 21%) is deliberately a little lower to be more sensitive; an emergency-department study found 8/9 most accurate [11]. Level names follow the idea of graded staging in the Clinical Dementia Rating (0; 0.5; 1; 2; 3) [10] and the concept of mild cognitive impairment [1], but the levels in this quiz are not equivalent to CDR scores and have not been clinically validated.</p>
+    <p>Basis for the thresholds:</p>
+    <ul>
+      <li>The AD8 uses a cut-off of ≥2 [5, 6]. A 2025 study found that 2 produced many false positives, while 4 gave a better balance for dementia [15]. A Cochrane review: the AD8 helps decide who needs further assessment, not a final diagnosis [7].</li>
+      <li>The 6CIT uses a 7/8 cut-off out of 28, about 27% of the maximum [3]; an emergency-department study found 8/9 most accurate [11]. Level 1 here starts at 5 of 24 (about 21%) to be more sensitive.</li>
+      <li>Level names follow the staging idea of the CDR [10] and the concept of mild cognitive impairment [1], but are not equivalent to CDR scores and have not been clinically validated.</li>
+    </ul>
 
     <h2>Limitations</h2>
     <ul>
       <li>The quiz has not been validated against clinical diagnosis. Its sensitivity and specificity are unknown.</li>
       <li>Education, reading ability, language, eyesight, hearing, tiredness, anxiety, and depression can affect the result.</li>
-      <li>Orientation is scored against the device’s date and time. If the device clock is wrong, the score is wrong too.</li>
+      <li>If the device’s date or time is wrong, the orientation score is wrong too.</li>
       <li>The quiz does not tell Alzheimer’s disease apart from other causes of cognitive impairment, such as vascular dementia, medicine effects, or thyroid problems.</li>
-      <li>Changes that appear suddenly (over hours or days) need emergency care, not a quiz.</li>
+      <li>Sudden changes (over hours or days) need emergency care, not a quiz.</li>
     </ul>
 
     <h2>Reducing risk</h2>
     <p>The 2024 Lancet Commission estimated that nearly half of dementia cases worldwide are linked to 14 modifiable risk factors, including less education, hearing loss, vision loss, high LDL cholesterol, hypertension, diabetes, smoking, obesity, physical inactivity, depression, social isolation, head injury, excessive alcohol use, and air pollution [8].</p>
 
     <h2>Privacy</h2>
-    <p>All scoring runs in your browser. There are no accounts, cookies, or analytics, and answers and results are never sent. “Read aloud” uses a voice on your device. If only an internet voice is available, you are asked first before the question text is sent to the browser’s voice provider. Answers are gone when you close or reload the page.</p>
+    <p>No accounts, cookies, or analytics. Answers and results stay in your browser and are gone when you close the page. “Read aloud” uses a voice on your device; if only an internet voice is available, you are asked before question text is sent to the voice provider.</p>
 
     <h2 id="references">References</h2>
     <ol class="refs">
@@ -130,7 +135,7 @@
 
   <footer class="site-footer">
     <div class="wrap">
-      <p>An educational, first-step screening tool, not a medical diagnosis. Answers are not saved or sent.</p>
+      <p>First-step screening, not a diagnosis. Answers are not saved or sent.</p>
     </div>
   </footer>
 </body>

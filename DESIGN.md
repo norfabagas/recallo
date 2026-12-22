@@ -72,6 +72,9 @@ The words the person must remember are the exception: large and bold.
 
 ## Copy
 
+Precise, concise, open to one reading only: state numbers and limits instead of vague words, use one term per concept
+(Part 1 has questions, Part 2 has tasks), and claim nothing the sources or scoring do not support. To the point: one idea per sentence, no repeated information on a screen, no filler. Never cut a
+medical warning, a scoring fact or a citation to save words.
 Labels, hints, headings and short errors carry no trailing period; paragraphs do. Typographic quotes (“Ya”).
 No exclamation marks.
 

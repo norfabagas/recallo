@@ -227,7 +227,6 @@ function introScreen() {
       modes, modeError,
       h('label', { class: 'check', for: 'consent' }, consent, h('span', {}, T.consent)),
       consentError,
-      h('p', { class: 'hint' }, T.introPrivacy),
     ],
     actions: [button(T.start, start)],
   });

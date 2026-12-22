@@ -17,6 +17,7 @@ If Playwright is installed globally, run E2E with `NODE_PATH=$(npm root -g)`.
   garbage input), backward sequences for months and weekdays, recall typo tolerance and duplicates,
   clock-setting tolerance, shop totals, band boundaries, questionnaire cap, perfect and empty
   sessions for several task pairs, unknown task rejection.
+- Level ranges and names shown in the result and on the About page match the scoring code.
 - Read aloud: sentence splitting and word lookup.
 - Generation (seeded PRNG): one item per domain, two tasks from different groups, every bank item and
   task reachable, valid shop tasks for both currencies, every clock time reachable.

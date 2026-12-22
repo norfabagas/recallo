@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { levenshtein, normalizeWord } from '../../public/js/scoring.js';
+import { COGNITIVE_MAX, changesBand, cognitiveBand, levenshtein, normalizeWord } from '../../public/js/scoring.js';
 import { LOCALES, getLocale, personalize } from '../../public/js/i18n/index.js';
 
 const { id, en } = LOCALES;
@@ -51,6 +51,21 @@ for (const L of [id, en]) {
     L.words.forEach((w) => assert.ok(!names.includes(w), w));
     // Typo tolerance must never accept one pool word for another.
     L.words.forEach((a, i) => L.words.slice(i + 1).forEach((b) => assert.ok(levenshtein(normalizeWord(a), normalizeWord(b)) > 1, `${a}/${b}`)));
+  });
+
+  test(`${L.lang}: level ranges and names in the result and on the About page match the scoring code`, () => {
+    const range = (band, level, max) => {
+      const hits = Array.from({ length: max + 1 }, (_, i) => i).filter((i) => band(i) === level);
+      return hits.length ? `${hits[0]}–${hits.at(-1)}` : null;
+    };
+    const about = page(`${L.lang}/about.html`);
+    L.levels.forEach((level, i) => {
+      const errors = range(cognitiveBand, i, COGNITIVE_MAX);
+      const yes = range(changesBand, i, 6);
+      assert.ok(level.summary.includes(` ${errors} `), `level ${i}: ${errors}`);
+      if (yes) assert.ok(level.summary.includes(` ${yes} `), `level ${i}: ${yes}`);
+      assert.ok(about.includes(`<td>${i}: ${level.title[0].toLowerCase()}${level.title.slice(1)}</td><td>${errors}</td><td>${yes ?? '('}`), `about, level ${i}`);
+    });
   });
 
   test(`${L.lang}: calendar names and levels`, () => {
