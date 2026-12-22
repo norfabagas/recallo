@@ -21,13 +21,17 @@ doctor's visit. The interface must be calm, legible and impossible to mistake fo
 | `--surface` | #ffffff | controls, tables, cards |
 | `--ink` / `--ink-muted` | #16242f / #4a5a66 | text |
 | `--forget` / `--forget-deep` | #2f5fa8 / #224a86 | actions, links, selection / hover |
-| `--forget-wash` | #dde7f4 | notices, selected option |
+| `--forget-wash` | #dde7f4 | selected or filled answers only, never decoration |
 | `--edge` | #6a7a86 | control borders (≥3:1); `--line` is for dividers only |
 | `--cash` | #e4efe6 | notes and coins |
 | `--pollen` | #f2c230 | focus ring (with ink outline) |
 | `--l0`…`--l3` | green → red | result scale only |
 
-Type scale 1.25 on an 18px base: 18 / 22.5 / 28 / ~40px; no text below 16px; "Larger text" raises the base to 24px. Line length ≤ 38rem. Radii: 8px controls, 12px blocks.
+Type: 1 / 1.15 / 1.4 / 1.6 / 2.2rem on an 18px base; no text below 16px; "Larger text" raises the base to 24px.
+Line length ≤ 38rem. Radii: 8px controls, 12px blocks, 4px for notes inside the tray.
+Spacing: margins, paddings, gaps and control heights sit on a 4px grid, in px so larger text gets the room.
+Motion: one entrance (`--enter`, fade and 8px rise) plus 140ms colour changes.
+Dashed borders mean "empty, fill me"; unavailable options have a faint solid border.
 
 ## Components and patterns
 
@@ -58,7 +62,15 @@ skip link, `prefers-reduced-motion` respected, print stylesheet for results, WCA
 
 ## Copy
 
+Labels, hints, headings and short errors carry no trailing period; paragraphs do. Typographic quotes (“Ya”).
+No exclamation marks.
+
 Plain language, sentence case, second person ("Anda" / "you"); carer mode switches questionnaire
 wording to third person ("Ia …" / singular "they"). English items avoid verb forms that differ
 between "I" and "they". Always state that the result is not a diagnosis. Both languages carry the
 same meaning; local details may differ (rupiah vs dollars, "pengajian, arisan" vs "community groups").
+
+## Deliberate exceptions to common design advice
+
+- Bold (700) headings and labels stay: the typeface ships in 400 and 700 only, and weight helps low-vision readers.
+- Control borders stay strong (≥3:1) instead of faint hairlines, for the same readers.
